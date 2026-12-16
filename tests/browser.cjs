@@ -244,9 +244,33 @@ const server = createServer(async (req, res) => {
             const frame = page.frames().find(value => value.parentFrame() === page.mainFrame());
             assert.equal(await frame.locator('body').evaluate(body => getComputedStyle(body).backgroundColor), 'rgb(12, 34, 56)');
         });
+        await check('catalog search, categories, history, empty results and reset', async () => {
+            await page.goto(base);
+            const query = page.locator('#query');
+            const visible = page.locator('.tool-card:visible');
+            await query.fill('ＭＡＲＫＤＯＷＮ editor');
+            assert.equal(await visible.count(), 1);
+            await page.locator('#category').selectOption('画像');
+            assert.equal(await visible.count(), 0);
+            assert.match(await page.locator('#result').innerText(), /ありません/);
+            await page.goBack();
+            await page.waitForSelector('.tool-card:visible');
+            assert.equal(await visible.count(), 1);
+            await page.reload();
+            assert.equal(await visible.count(), 1);
+            await page.locator('#reset').click();
+            assert.equal(await visible.count(), catalog.tools.length);
+            assert(await query.evaluate(node => node === document.activeElement));
+        });
         await check('shared themes persist across tools and every page fits desktop and mobile', async () => {
             await page.goto(base);
-            await page.getByRole('button', { name: 'ダークテーマに切り替え' }).click();
+            const theme = page.getByRole('combobox', { name: '表示テーマ' });
+            await theme.selectOption('auto');
+            for (const colorScheme of ['dark', 'light']) {
+                await page.emulateMedia({ colorScheme });
+                await page.waitForFunction(value => document.documentElement.dataset.theme === value, colorScheme);
+            }
+            await theme.selectOption('dark');
             const routes = ['', ...catalog.tools.map(tool => tool.slug + '/')];
             for (const width of [1280, 390, 320]) {
                 await page.setViewportSize({ width, height: 900 });
@@ -259,7 +283,7 @@ const server = createServer(async (req, res) => {
                 }
             }
             await page.goto(base);
-            await page.getByRole('button', { name: 'ライトテーマに切り替え' }).click();
+            await theme.selectOption('light');
             await mkdir(path.resolve(__dirname, '../test-results'), { recursive: true });
             await page.screenshot({ path: path.resolve(__dirname, '../test-results/index-mobile.png'), fullPage: true });
             await page.setViewportSize({ width: 1280, height: 900 });

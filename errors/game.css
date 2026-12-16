@@ -8,7 +8,7 @@
 #controls button:hover:not(:disabled) { color:var(--ink); border-color:currentColor; }
 #message { min-height:1.6em; text-align:center; color:var(--sub); font-size:.9375rem; margin:16px 0; }
 #message[data-win] { color:var(--green); font-weight:700; }
-#reset { display:flex; margin:auto; border-color:var(--rule); font-size:.875rem; color:var(--sub); }
+#reset, #another { border-color:var(--rule); font-size:.875rem; color:var(--sub); }
 #board.grid { display:grid; gap:4px; width:min(100%,260px); grid-template-columns:repeat(var(--n),1fr); }
 .grid > * { aspect-ratio:1; display:grid; place-items:center; border:1px solid var(--rule); border-radius:6px; font-size:1.2rem; }
 .grid .wall { border-color:transparent; }
@@ -33,3 +33,20 @@
 }
 .play[data-code="418"] #controls button { padding-inline:4px; }
 .grid .wall { background:repeating-linear-gradient(135deg,var(--rule) 0 4px,var(--quiet) 4px 8px); }
+.replay { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+.replay button[hidden] { display:none; }
+#message[data-loss] { color:var(--orange); font-weight:700; }
+#message[data-win] ~ .replay button:not([hidden]):last-child,
+#message[data-win] ~ .replay #reset:has(+ [hidden]),
+#message[data-loss] ~ .replay #reset { color:var(--ink); border-color:currentColor; }
+.grid .freezer { position:relative; }
+.freezer::before {
+    content:''; width:48%; height:72%; border:2px solid currentColor;
+    border-radius:4px; box-sizing:border-box;
+    background:linear-gradient(transparent 34%,currentColor 34% 41%,transparent 41%);
+}
+.freezer::after {
+    content:''; position:absolute; left:35%; top:51%; width:2px; height:16%;
+    background:currentColor; box-shadow:0 -.46em currentColor;
+}
+.play[data-code="503"] #board { font-size:clamp(.94rem,4vw,1.25rem); }

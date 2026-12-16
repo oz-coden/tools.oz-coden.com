@@ -4,7 +4,18 @@ const board = document.querySelector('#board');
 const controls = document.querySelector('#controls');
 const message = document.querySelector('#message');
 const reset = document.querySelector('#reset');
-let finished, timer, move;
+const another = document.querySelector('#another');
+const levels = JSON.parse(document.querySelector('#levels')?.textContent || '[]');
+let finished, timer, move, layout, previousWord;
+
+function shuffle(values) {
+    const items = [...values];
+    for (let i=items.length-1; i>0; i--) {
+        const j = Math.floor(Math.random()*(i+1));
+        [items[i],items[j]] = [items[j],items[i]];
+    }
+    return items;
+}
 
 function button(label, action, parent = controls) {
     const node = document.createElement('button');
@@ -19,10 +30,11 @@ function end(text, win = true) {
     finished = true;
     clearInterval(timer);
     message.toggleAttribute('data-win', win);
-    message.textContent = text;
-    document.querySelectorAll('#controls button, #board button').forEach(b => b.disabled = true);
-    reset.textContent = 'もう一度';
-    reset.focus({preventScroll:true});
+    message.toggleAttribute('data-loss', !win);
+    message.textContent = (win ? 'クリア！ ' : '失敗。 ') + text;
+    document.querySelectorAll('#controls button, #controls input, #board button').forEach(b => b.disabled = true);
+    reset.textContent = levels.length ? '同じ面でもう一度' : 'もう一度試す';
+    message.focus();
 }
 function grid(n) {
     board.className = 'grid';
@@ -33,7 +45,10 @@ function request() {
     let word = '';
     const paint = () => board.textContent = word.padEnd(goal.length,'_').split('').join(' ');
     paint();
-    for (const ch of 'TUSEQER') button(ch, node => {
+    let letters=shuffle(goal).join('');
+    while (letters===previousWord || letters===goal) letters=letters.slice(1)+letters[0];
+    previousWord=letters;
+    for (const ch of letters) button(ch, node => {
         if (ch !== goal[word.length]) {
             message.textContent = '次は '+goal[word.length]+' です。';
             return;
@@ -61,8 +76,14 @@ function keyGame() {
             message.textContent='表示された範囲の整数を選んでください。';
             return;
         }
-        if (n===secret) return end('解錠成功！ 鍵は '+n+' でした。');
-        if (--turns===0) return end('正解は '+secret+' でした。',false);
+        if (n===secret) {
+            board.textContent='鍵の番号 '+secret;
+            return end((6-turns)+'回目で解錠できました。');
+        }
+        if (--turns===0) {
+            board.textContent='鍵の番号 '+secret;
+            return end('5回以内に解錠できませんでした。',false);
+        }
         if (n<secret) lo=n+1;
         else hi=n-1;
         message.textContent=n+(n<secret?' より大きいです。':' より小さいです。');
@@ -70,19 +91,21 @@ function keyGame() {
         paint();
         input.focus();
     });
-    input.onkeydown=e=>{if(e.key==='Enter') submit.click();};
+    input.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing) {
+        e.preventDefault();
+        if (!e.repeat) submit.click();
+    }};
 }
 function maze() {
     const ice = code===483, vanish = code===410;
-    const map = ice ? ['.....','.#...','.#...','...##','.....'] :
-        vanish ? ['....','....','....','....'] : ['..#..','#.#.#','.....','.###.','...#.'];
-    const n = map.length, exit = ice ? 12 : vanish ? 12 : 24;
+    const n=Math.sqrt(layout.length), exit=layout.indexOf('G');
+    const walkable=layout.replaceAll('#','').length;
     const gone = new Set();
     let position=0, steps=0;
     grid(n);
     function next(pos,delta) {
         const to=pos+delta;
-        if (to<0 || to>=n*n || gone.has(to) || map.join('')[to]==='#') return pos;
+        if (to<0 || to>=n*n || gone.has(to) || layout[to]==='#') return pos;
         if (Math.abs(delta)===1 && Math.floor(pos/n)!==Math.floor(to/n)) return pos;
         return to;
     }
@@ -90,12 +113,17 @@ function maze() {
         board.replaceChildren();
         for (let i=0;i<n*n;i++) {
             const cell=document.createElement('span');
-            const wall=map.join('')[i]==='#';
+            const wall=layout[i]==='#';
             cell.className=i===position?'here':i===exit?'exit':wall?'wall':gone.has(i)?'gone':'';
-            cell.textContent=i===position?(ice?'◆':'●'):i===exit?(ice?'❄':'◎'):gone.has(i)?'×':'';
+            cell.textContent=i===position?'●':i===exit?(ice?'❄︎':'◎'):gone.has(i)?'×':'';
+            if (ice && i===position) {
+                cell.textContent='';
+                cell.classList.add('freezer');
+            }
+            cell.setAttribute('role','img');
             cell.setAttribute('aria-label', (Math.floor(i/n)+1)+'行'+(i%n+1)+'列 '+({
-                here:'現在地',exit:'ゴール',wall:'壁',gone:'通過済み'
-            }[cell.className]||'通路'));
+                here:ice?'冷凍庫':'現在地',exit:'ゴール',wall:'壁',gone:'通過済み'
+            }[cell.classList[0]]||'通路'));
             board.append(cell);
         }
     }
@@ -111,7 +139,7 @@ function maze() {
         steps++;
         paint();
         if (position===exit) {
-            if (vanish && gone.size!==n*n-1) return end('まだ足場が残っています。',false);
+            if (vanish && gone.size!==walkable-1) return end('まだ足場が残っています。',false);
             return end(steps+'手で到着！ '+(ice?'ここまで来ても、冷やせません。':'出口が見つかりました。'));
         }
         if(vanish && Object.values(directions).every(d=>next(position,d)===position))
@@ -179,8 +207,8 @@ function timing() {
             node.textContent=rhythm?'送る':'ストップ';
             if (!rhythm) timer=setInterval(()=>{
                 const t=(performance.now()-last)/1000;
-                board.textContent=t<1?t.toFixed(2)+' 秒':'?.?? 秒';
-                if (t>=1) clearInterval(timer);
+                board.textContent=t<2?t.toFixed(2)+' 秒':'?.?? 秒';
+                if (t>=2) clearInterval(timer);
             },30);
             return;
         }
@@ -225,27 +253,32 @@ function servers() {
     paint();
 }
 function maintenance() {
-    const tasks=['点検','交換','再起動'];
+    const tasks=['点検','交換','清掃','再起動'];
+    const order=shuffle(tasks);
     let index=0;
-    board.textContent='0 / 3';
-    const jobs=tasks.map((label,i)=>button(label,node=>{
-        node.disabled=true;
-        let progress=0;
-        message.textContent=label+'中…';
-        timer=setInterval(()=>{
-            progress+=5;
-            board.textContent=progress+'%';
-            if(progress<100) return;
-            clearInterval(timer);
-            board.textContent=++index+' / 3';
-            if(index===3) return end('メンテナンス完了。営業を再開しました。');
-            jobs[i+1].disabled=false;
-            message.textContent=label+'完了。次は'+tasks[i+1]+'です。';
-        },80);
-    }));
-    jobs[1].disabled=jobs[2].disabled=true;
+    board.textContent=order.join(' → ');
+    button('覚えた',()=>{
+        controls.replaceChildren();
+        board.textContent='0 / 4';
+        for (const task of tasks) button(task,node=>{
+            if (task!==order[index]) {
+                board.textContent=order.join(' → ');
+                return end('次は「'+order[index]+'」でした。',false);
+            }
+            node.disabled=true;
+            board.textContent=++index+' / 4';
+            if (index===order.length) end('メンテナンス完了。営業を再開しました。');
+            else message.textContent=task+'完了。次の作業は？';
+        });
+        controls.firstElementChild.focus();
+    });
 }
-function start() {
+function start(change=false) {
+    if (levels.length && (!layout || change)) {
+        const choices=levels.filter(item=>item!==layout);
+        layout=choices[Math.floor(Math.random()*choices.length)];
+        another.hidden=false;
+    }
     clearInterval(timer);
     finished=false;
     move=null;
@@ -254,8 +287,9 @@ function start() {
     controls.replaceChildren();
     message.textContent='';
     message.removeAttribute('data-win');
+    message.removeAttribute('data-loss');
     reset.hidden=false;
-    reset.textContent='やり直す';
+    reset.textContent=levels.length?'同じ面をやり直す':'やり直す';
     const run={400:request,403:keyGame,404:maze,410:maze,418:tea,429:timing,483:maze,500:servers,503:maintenance,504:timing};
     run[code]();
 }
@@ -266,8 +300,8 @@ document.addEventListener('keydown',e=>{
         move(e.key);
     }
 });
-reset.onclick=()=>{
-    start();
+reset.onclick=another.onclick=e=>{
+    start(e.currentTarget===another);
     document.querySelector('#board button, #controls input, #controls button')?.focus({preventScroll:true});
 };
 start();

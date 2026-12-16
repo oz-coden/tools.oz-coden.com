@@ -39,7 +39,7 @@ python3 -m http.server 8000 --directory _site
 
 ## 公開とデータの扱い
 
-PR では検証のみ実行し、main の検査が成功した場合に _site/ だけを GitHub Pages に配信します。各ツールの URL は /{slug}/ です。公開物には共通 UI のハッシュとビルド元の情報を含めます。
+GitHub Actions はプルリクエストと main への変更を検証します。Cloudflare Workers Builds は main から独立してビルドし、生成された _site/ だけを配信します。各ツールの URL は /{slug}/ です。公開物には共通 UI のハッシュとビルド元の情報を含めます。
 
 テーマや対応ツールの下書きはブラウザに保存されます。検索、外部リンク、Web IDE の Monaco エディターやプレビュー内の外部参照などでは通信が発生します。Web IDE のプレビューを実行せずに下書きを取り出す場合は [復旧ページ](https://tools.oz-coden.com/webpage-ide/recovery.html) を使用してください。
 
@@ -51,4 +51,4 @@ PR では検証のみ実行し、main の検査が成功した場合に _site/ �
 
 Workers Builds で oz-coden-tools をリポジトリ直下に接続します。依存関係の自動インストールを有効にし、ビルドコマンドは空欄、デプロイコマンドは `npx wrangler deploy` に設定します。Wrangler が npm run build を実行し、生成した _site/ だけを配信します。デプロイコマンドに `--assets .` を追加すると配信元が上書きされるため、指定しないでください。
 
-独自ドメインの割り当ては設定に含みません。切り替え前に workers.dev で build-info.json、各ツールの直リンク、Web IDE の recovery.html、存在しないパスの 404 を確認します。
+独自ドメインの割り当ては設定に含みません。公開後は tools.oz-coden.com で build-info.json、各ツールの直リンク、Web IDE の recovery.html、存在しないパスの 404 を確認します。

@@ -1,0 +1,25 @@
+name: Build and check tools
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+concurrency:
+  group: tools-check-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    # Playwright 1.56.1 provides Chromium Headless Shell for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run check

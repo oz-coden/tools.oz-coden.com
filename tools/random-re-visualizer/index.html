@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="正規表現に一致するサンプル文字列をランダムに生成します。">
+    <title>Random RE Visualizer | oz-coden tools</title>
+    <script src="vendor/ui/ui.js"></script>
+    <link rel="stylesheet" href="vendor/ui/ui.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header class="ui-header" data-ui-header data-home="../" data-title="Random RE Visualizer" data-source="https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/random-re-visualizer">
+        <a class="ui-brand" href="../">oz-coden tools</a>
+    </header>
+    <main class="ui-main">
+        <div class="ui-heading">
+            <p class="ui-eyebrow">開発</p>
+            <h1>Random RE Visualizer</h1>
+            <p class="ui-description">正規表現に一致するサンプル文字列をランダムに生成します。</p>
+        </div>
+        <section class="ui-panel">
+            <label for="regex-pattern">正規表現パターン</label>
+            <div class="regex-inputs"><span aria-hidden="true">/</span><input type="text" id="regex-pattern" value="^[a-zA-Z0-9]{5,10}$" spellcheck="false" maxlength="2048"><span aria-hidden="true">/</span><label class="flags-label">フラグ<input type="text" id="regex-flags" value="g" spellcheck="false" maxlength="8"></label></div>
+            <button id="generate-btn" class="action-btn">一致する候補を生成する</button>
+            <h2 class="result-title">生成結果</h2><pre id="output-area" class="output-box" role="status"></pre>
+            <p class="ui-note">候補を5件生成します。改行・タブはエスケープ表示し、空文字は &quot;&quot; と表示します。後読みなど一部の構文には対応していません。</p>
+        </section>
+        <section class="ui-panel"><h2>正規表現クイックガイド</h2><div class="guide-table"><table>
+                <tr>
+                    <th>表現</th>
+                    <th>意味</th>
+                    <th>例</th>
+                </tr>
+                <tr>
+                    <td><code>.</code></td>
+                    <td>改行以外の1文字（sフラグで改行も含む）</td>
+                    <td><code>a.c</code> (abc, a1c)</td>
+                </tr>
+                <tr>
+                    <td><code>*</code></td>
+                    <td>0回以上の繰り返し</td>
+                    <td><code>a*b</code> (b, ab, aaab)</td>
+                </tr>
+                <tr>
+                    <td><code>+</code></td>
+                    <td>1回以上の繰り返し</td>
+                    <td><code>a+b</code> (ab, aaab)</td>
+                </tr>
+                <tr>
+                    <td><code>?</code></td>
+                    <td>0回または1回</td>
+                    <td><code>a?b</code> (b, ab)</td>
+                </tr>
+                <tr>
+                    <td><code>\d</code></td>
+                    <td>数字 (0-9)</td>
+                    <td><code>\d{3}</code> (123)</td>
+                </tr>
+                <tr>
+                    <td><code>\w</code></td>
+                    <td>英数字とアンダースコア</td>
+                    <td><code>\w+</code> (ez_we3)</td>
+                </tr>
+                <tr>
+                    <td><code>^</code> / <code>$</code></td>
+                    <td>入力の先頭 / 末尾（mフラグで行の境界も含む）</td>
+                    <td><code>^abc$</code> (完全一致)</td>
+                </tr>
+                <tr>
+                    <td><code>[abc]</code></td>
+                    <td>a, b, c のいずれか1文字</td>
+                    <td><code>[a-z]</code> (小文字の英字)</td>
+                </tr>
+                <tr>
+                    <td><code>a|b</code></td>
+                    <td>a または b</td>
+                    <td><code>cat|dog</code></td>
+                </tr>
+            </table></div></section>
+        <footer class="ui-footer">Powered by <a href="https://github.com/fent/randexp.js" target="_blank" rel="noopener noreferrer">randexp.js</a>（MIT License）</footer>
+    </main>
+</body>
+</html>

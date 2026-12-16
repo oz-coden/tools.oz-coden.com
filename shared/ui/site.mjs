@@ -2,23 +2,24 @@
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;')
 
-export function header({site, source, home}) {
+export function header({site, source, home, lang="ja"}) {
   const tools = site === 'tools'
+  const en = lang === 'en'
   const nav = (id, href, name) =>
     `<a href="${esc(href)}"${site === id ? ' aria-current="true"' : ''}>${name}</a>`
   return `<header class="ui-header">
-    <a class="ui-brand" href="${esc(home)}" aria-label="oz-coden ${tools?'Tools':'Links'}">
+    <a class="ui-brand" href="${esc(home)}" aria-label="oz-coden${site==='home'?'':tools?' Tools':' Links'}">
       <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">
         <circle cx="10" cy="14" r="8" stroke="var(--blue)"/><circle cx="18" cy="14" r="8" stroke="var(--green)"/>
       </svg><span>oz-coden</span>
     </a>
-    <nav class="ui-nav" aria-label="共通ナビゲーション">
-      ${nav('tools',tools?home:'https://tools.oz-coden.com/','ツール一覧')}
-      ${nav('link',tools?'https://link.oz-coden.com/':home,'リンク集')}
-      <a href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub でソースコードを開く">GitHub</a>
+    <nav class="ui-nav" aria-label="${en?'Site navigation':'共通ナビゲーション'}">
+      ${nav('tools',tools?home:'https://tools.oz-coden.com/',en?'Tools':'ツール一覧')}
+      ${nav('link',site==='link'?home:'https://link.oz-coden.com/',en?'Links':'リンク集')}
+      <a href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="${site==='home'?(en?'GitHub profile':'GitHub プロフィール'):(en?'Source on GitHub':'GitHub でソースコードを開く')}">GitHub</a>
       <label class="ui-theme" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
-        <select data-oz-theme aria-label="表示テーマ"><option value="auto">端末に合わせる</option><option value="light">ライト</option><option value="dark">ダーク</option></select>
+        <select data-oz-theme aria-label="${en?'Theme':'表示テーマ'}"><option value="auto">${en?'System':'端末に合わせる'}</option><option value="light">${en?'Light':'ライト'}</option><option value="dark">${en?'Dark':'ダーク'}</option></select>
       </label>
     </nav>
   </header>`
@@ -39,10 +40,10 @@ export function row({href, title, description, group, color='blue', copy=false})
   </div>`
 }
 
-export function footer(site, current = false) {
+export function footer(site, current = false, lang = 'ja') {
   const hub = site === 'tools' ? '/errors/' : 'https://tools.oz-coden.com/errors/'
   return `<footer class="ui-site-footer"><span>© oz-coden</span>
-    <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : 'ゲームと小ネタ'}</a>
+    <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : lang==='en'?'Games & extras':'ゲームと小ネタ'}</a>
   </footer>`
 }
 

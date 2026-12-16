@@ -1,4 +1,5 @@
-import { header, directory, row } from '../shared/ui/site.mjs';
+import { buildGames } from '../errors/build.mjs';
+import { header, directory, row, footer } from '../shared/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,7 +47,10 @@ for (const { slug } of catalog.tools) {
         const file = join(destination,name);
         const html = await readFile(file,'utf8');
         if (!html.includes('<!-- SITE_HEADER -->')) throw Error('Missing header slot: '+file);
-        await writeFile(file,html.replace('<!-- SITE_HEADER -->',markup));
+        const body = html.replace('<!-- SITE_HEADER -->', markup);
+        // The IDE uses the entire viewport for the editor and preview.
+        const immersive = slug === 'webpage-ide' && name === 'index.html';
+        await writeFile(file, immersive ? body : body.replace('</body>', footer('tools')+'\n</body>'));
     }
 }
 const accents = {テキスト:'green', データ:'violet', 検索:'violet', 画像:'orange'};
@@ -69,6 +73,7 @@ await writeFile(join(output,'404.html'),directory({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
 await ui(output);
+await buildGames(output);
 // Version local HTML asset references so cached code cannot be paired with a new page.
 async function versionAssets(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {

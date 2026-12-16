@@ -34,7 +34,7 @@ const server = createServer(async (req, res) => {
         page.setDefaultTimeout(15000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        await check('shared directory layout and accessible dialog across both sites', async () => {
+        await check('shared directory layout and games link across both sites', async () => {
             const { directory, row } = await import('../shared/ui/site.mjs');
             const rows = row({ href:'/github', title:'GitHub', group:'/github', description:'oz-coden', copy:true });
             const link = directory({site:'link',title:'リンク集',description:'リンク一覧',rows});
@@ -51,19 +51,63 @@ const server = createServer(async (req, res) => {
                     if (reference) assert.deepEqual(metrics,reference);
                     reference=metrics;
                     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-                    for (const action of ['close','escape','backdrop']) {
-                        await page.locator('#ice').click();
-                        assert(await page.locator('#freezer').isVisible());
-                        if (action==='close') await page.locator('[data-oz-close]').click();
-                        else if (action==='escape') await page.keyboard.press('Escape');
-                        else await page.mouse.click(3,3);
-                        assert(await page.locator('#freezer').isHidden());
-                        assert(await page.locator('#ice').evaluate(el=>el===document.activeElement));
-                    }
+                    const hub = page.locator('.ui-site-footer a');
+                    assert.equal(await hub.count(),1);
+                    assert.equal(await hub.innerText(),'ゲームと小ネタ');
+                    assert.equal(new URL(await hub.getAttribute('href'),base).pathname,'/errors/');
+                    assert.equal(await page.locator('#ice, #freezer').count(),0);
                 }
             }
             await page.unroute(base + '/sample-link');
             await page.setViewportSize({width:1280,height:720});
+        });
+        await check('every game is reachable, solvable and replayable on a narrow screen', async () => {
+            const toy = await browser.newPage();
+            toy.setDefaultTimeout(3000);
+            await toy.setViewportSize({width:320,height:780});
+            await toy.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+            await toy.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+            await toy.goto(base+'/errors/');
+            assert.equal(await toy.locator('script[src*="game.js"]').count(),0);
+            const paths = await toy.locator('main a[href^="/errors/"]').evaluateAll(nodes=>nodes.map(n=>n.pathname));
+            const solutions = {
+                400:[6,3,4,1,5,2,0],403:[],404:[3,2,2,3,3,3,2,2],
+                410:[3,3,3,2,0,0,0,2,3,3,3,2,0,0,0],418:[3,5,1,5,3,5],
+                429:[],483:[3,2,0],500:[0,4,7],503:[],504:[]
+            };
+            assert.deepEqual(paths,Object.keys(solutions).map(k=>'/errors/'+k+'/'));
+            for (const path of paths) {
+                await toy.goto(base+path);
+                const id=Number(path.split('/')[2]);
+                const buttons=toy.locator(id===500?'#board button':'#controls button');
+                const won=toy.locator('#message[data-win]');
+                const press=i=>buttons.nth(i).evaluate(b=>b.click());
+                assert(await toy.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
+                for (const i of solutions[id]) await press(i);
+                if (id===403) {
+                    for(let i=0;i<5 && !await won.count();i++){
+                        const [lo,hi]=(await toy.locator('#board').textContent()).match(/\d+/g).map(Number);
+                        await toy.locator('#controls input').fill(String(Math.floor((lo+hi)/2)));
+                        await press(0);
+                    }
+                }
+                if(id===429 || id===504){
+                    await press(0);
+                    for(const delay of id===429?[1200,1200,1200]:[5000]){
+                        await toy.clock.runFor(delay);
+                        await press(0);
+                    }
+                }
+                if(id===503) for(const i of [0,1,2]){
+                    await press(i);
+                    await toy.clock.runFor(1650);
+                }
+                assert.equal(await won.count(),1,path);
+                await toy.locator('#reset').evaluate(b=>b.click());
+                assert.equal(await won.count(),0);
+                assert(await buttons.first().isEnabled());
+            }
+            await toy.close();
         });
         await check('index links to every catalog application', async () => {
             await page.goto(base);

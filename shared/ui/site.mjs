@@ -39,21 +39,18 @@ export function row({href, title, description, group, color='blue', copy=false})
   </div>`
 }
 
-function footer() {
+export function footer(site, current = false) {
+  const hub = site === 'tools' ? '/errors/' : 'https://tools.oz-coden.com/errors/'
   return `<footer class="ui-site-footer"><span>© oz-coden</span>
-    <button hidden type="button" id="ice" data-oz-open="freezer" aria-haspopup="dialog" lang="en">❄ I'm not a freezer</button>
-  </footer>
-  <dialog data-oz-info id="freezer" aria-labelledby="ice-title">
-    <h2 id="ice-title" lang="en">I'm not a freezer.</h2><p>ここまで来ても、冷やせません。</p>
-    <button class="ui-button" type="button" data-oz-close autofocus>閉じる</button>
-  </dialog>`
+    <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : 'ゲームと小ネタ'}</a>
+  </footer>`
 }
 
-export function directory({site,title,description,rows,notice='',filters='',script='',missing=false}) {
+export function directory({site,title,description,rows,notice='',filters='',script='',missing=false,hub=false}) {
   const tools = site==='tools'
   const back = tools?'ツール一覧':'リンク一覧'
   const source = 'https://github.com/oz-coden/'+site+'.oz-coden.com'
-  const root = missing ? '/' : './'
+  const root = missing || hub ? '/' : './'
   const heading = missing ? 'ページが見つかりません' : title
   return `<!doctype html>
 <html lang="ja">
@@ -74,12 +71,13 @@ export function directory({site,title,description,rows,notice='',filters='',scri
       <h1>${esc(heading)}<span aria-hidden="true">.</span></h1>
       <p class="ui-description">${esc(missing?'URLを確認するか、'+back+'から探してください。':description)}</p>
     </div>
-    ${missing ? `<a class="ui-button" href="/">${back}に戻る</a>` : `
+    ${missing ? `<a class="ui-button" href="/">${back}に戻る</a>
+    <p class="ui-note"><a href="${tools?'':'https://tools.oz-coden.com'}/errors/404/">迷路で遊ぶ</a></p>` : `
     ${filters}
     <div class="ui-list">${rows}</div>
     <p class="ui-note">${esc(notice)}</p>`}
-    ${footer()}
   </main>
+  ${footer(site,hub)}
   ${missing?'':script}
 </body>
 </html>\n`

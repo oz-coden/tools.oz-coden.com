@@ -55,6 +55,12 @@ Workers Builds で oz-coden-tools をリポジトリ直下に接続します。�
 
 ## 共通デザイン
 
-[shared/ui](shared/ui) が Tools と [Link](https://github.com/oz-coden/link.oz-coden.com) の UI の正本です。site.mjs でヘッダー、ページ見出し、一覧行、フッター、案内ダイアログ、404 ページを生成します。各ツールでは body 直下に `<!-- SITE_HEADER -->` を一つ置きます。各サイトの本文、検索、転送定義は利用側で管理します。
+[shared/ui](shared/ui) が Tools と [Link](https://github.com/oz-coden/link.oz-coden.com) の UI の正本です。site.mjs でヘッダー、ページ見出し、一覧行、フッター、404 ページを生成します。各ツールでは body 直下に `<!-- SITE_HEADER -->` を一つ置きます。各サイトの本文、検索、転送定義は利用側で管理します。
 
 共通部分を変更したら、Link のチェックアウトで `npm run sync:ui -- ../tools.oz-coden.com` と `npm run build` を実行し、配布用コピーと shared-ui.json も更新します。サイト間の実行時通信は不要です。
+
+## ゲームと小ネタ
+
+Tools と Link の共通フッターから [ゲームと小ネタ](https://tools.oz-coden.com/errors/) に移動できます。全画面の Web IDE では編集領域を優先してフッターを省きます。
+
+[errors/build.mjs](errors/build.mjs) の一覧から目次と各ゲームのページを生成します。追加時は同じ番号を [game.js](errors/game.js) の初期化処理とブラウザテストにも登録してください。個別ページは通常の静的ページとして HTTP 200 で配信します。存在しない URL では 404 を返し、復帰先と迷路へのリンクを表示します。

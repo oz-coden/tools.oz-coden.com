@@ -52,3 +52,9 @@ GitHub Actions はプルリクエストと main への変更を検証します�
 Workers Builds で oz-coden-tools をリポジトリ直下に接続します。依存関係の自動インストールを有効にし、ビルドコマンドは空欄、デプロイコマンドは `npx wrangler deploy` に設定します。Wrangler が npm run build を実行し、生成した _site/ だけを配信します。デプロイコマンドに `--assets .` を追加すると配信元が上書きされるため、指定しないでください。
 
 独自ドメインの割り当ては設定に含みません。公開後は tools.oz-coden.com で build-info.json、各ツールの直リンク、Web IDE の recovery.html、存在しないパスの 404 を確認します。
+
+## 共通デザイン
+
+[shared/ui](shared/ui) が Tools と [Link](https://github.com/oz-coden/link.oz-coden.com) の UI の正本です。site.mjs でヘッダー、ページ見出し、一覧行、フッター、案内ダイアログ、404 ページを生成します。各ツールでは body 直下に `<!-- SITE_HEADER -->` を一つ置きます。各サイトの本文、検索、転送定義は利用側で管理します。
+
+共通部分を変更したら、Link のチェックアウトで `npm run sync:ui -- ../tools.oz-coden.com` と `npm run build` を実行し、配布用コピーと shared-ui.json も更新します。サイト間の実行時通信は不要です。

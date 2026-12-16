@@ -37,44 +37,34 @@
         input.style.opacity = '0';
         document.body.appendChild(input);
         input.select();
-        const copied = document.execCommand('copy');
-        input.remove();
-        if (!copied) throw new Error('コピーできませんでした。');
+        try { if (!document.execCommand('copy')) throw new Error('コピーできませんでした。'); }
+        finally { input.remove(); }
     }
     window.OzUI = Object.freeze({ read, write, readJSON, copyText });
     applyTheme(read(key));
     document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('[data-ui-header]').forEach(header => {
-            const title = document.createElement('span');
-            title.className = 'ui-header-title';
-            title.textContent = header.dataset.title === 'Tools' ? '' : header.dataset.title || '';
-            const nav = document.createElement('nav');
-            nav.className = 'ui-nav';
-            nav.setAttribute('aria-label', '共通ナビゲーション');
-            const home = document.createElement('a');
-            home.href = header.dataset.home || 'https://tools.oz-coden.com/';
-            home.textContent = 'ツール一覧';
-            if (header.dataset.home) nav.append(home);
-            if (header.dataset.source) {
-                const source = document.createElement('a');
-                const url = new URL(header.dataset.source, location.href);
-                if (url.protocol === 'https:') {
-                    source.href = url.href;
-                    source.textContent = 'GitHub';
-                    source.target = '_blank';
-                    source.rel = 'noopener noreferrer';
-                    nav.append(source);
+        for (const control of document.querySelectorAll('.ui-theme, [data-oz-open]')) control.hidden = false;
+        for (const button of document.querySelectorAll('.ui-copy[data-path]')) {
+            const message = button.nextElementSibling;
+            const url = new URL(button.dataset.path, 'https://link.oz-coden.com').href;
+            let timer;
+            button.hidden = false;
+            button.onclick = async () => {
+                clearTimeout(timer);
+                try {
+                    await copyText(url);
+                    button.classList.add('is-copied');
+                    message.textContent = 'コピーしました';
+                    timer = setTimeout(() => {
+                        button.classList.remove('is-copied');
+                        message.textContent = '';
+                    }, 2200);
+                } catch {
+                    button.classList.remove('is-copied');
+                    message.textContent = 'コピー用URL　' + url;
                 }
-            }
-            const select = document.createElement('select');
-            select.dataset.ozTheme = '';
-            select.setAttribute('aria-label', '表示テーマ');
-            select.add(new Option('端末に合わせる', 'auto'));
-            select.add(new Option('ライト', 'light'));
-            select.add(new Option('ダーク', 'dark'));
-            nav.append(select);
-            header.append(title, nav);
-        });
+            };
+        }
         applyTheme(preference);
     });
     window.addEventListener('storage', event => { if (event.key === key || event.key === null) applyTheme(event.newValue); });

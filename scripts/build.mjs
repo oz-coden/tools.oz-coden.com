@@ -1,3 +1,4 @@
+import { header, directory, row } from '../shared/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,12 +41,32 @@ for (const { slug } of catalog.tools) {
     await copyPublic(join(root, 'tools', slug), destination);
     for (const file of ['index.html', 'LICENSE']) await readFile(join(destination, file));
     await ui(destination);
+    const markup = header({site:'tools', home:'../', source:'https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/'+slug});
+    for (const name of ['index.html', ...(slug==='webpage-ide'?['recovery.html']:[])]) {
+        const file = join(destination,name);
+        const html = await readFile(file,'utf8');
+        if (!html.includes('<!-- SITE_HEADER -->')) throw Error('Missing header slot: '+file);
+        await writeFile(file,html.replace('<!-- SITE_HEADER -->',markup));
+    }
 }
-const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const cards = catalog.tools.map(item => `<a class="tool-card" data-group="${escape(item.category)}" href="${item.slug}/"><span class="ui-eyebrow">${escape(item.category)}</span><h2>${escape(item.title)}</h2><p>${escape(item.description)}</p></a>`).join('\n');
-await writeFile(join(output, 'index.html'), (await readFile(join(root, 'index.html'), 'utf8')).replace('<!-- TOOL_CARDS -->', cards));
-await cp(join(root, '404.html'), join(output, '404.html'));
-await cp(join(root, 'style.css'), join(output, 'style.css'));
+const accents = {テキスト:'green', データ:'violet', 検索:'violet', 画像:'orange'};
+const page = {
+    site: 'tools', title: 'Webツール',
+    description: 'テキストの整理やコードの編集に使える、ブラウザで動くツールです。',
+    notice: '入力したテキストやコードの処理はブラウザ内で行います。検索・外部リンク・Web IDEの外部リソース参照では通信が発生します。',
+    filters: `<div id="filters" hidden>
+            <input type="search" id="query" aria-label="ツールを検索" placeholder="名前や説明で検索">
+            <select id="category" aria-label="分野"><option value="">すべての分野</option></select>
+            <button type="button" class="ui-button" id="reset">クリア</button>
+        </div>
+        <p role="status" id="result"></p>`,
+    script: '<script src="catalog.js"></script>',
+    rows: catalog.tools.map(item=>row({href:item.slug+'/',title:item.title,description:item.description,
+        group:item.category,color:accents[item.category]})).join('\n')
+};
+await writeFile(join(output,'index.html'),directory(page));
+await writeFile(join(output,'404.html'),directory({...page,missing:true}));
+await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
 await ui(output);
 // Version local HTML asset references so cached code cannot be paired with a new page.
@@ -58,8 +79,8 @@ async function versionAssets(directory) {
         const references = [...html.matchAll(/\b(?:src|href)\s*=\s*(["'])([A-Za-z0-9_.\/-]+\.(?:css|js))\1/g)];
         for (const match of references) {
             const asset = match[2];
-            if (asset.startsWith('/')) continue;
-            const target = resolve(directory, asset);
+            
+            const target = asset.startsWith('/') ? resolve(output,asset.slice(1)) : resolve(directory, asset);
             if (!target.startsWith(output + sep)) continue;
             const hash = createHash('sha256').update(await readFile(target)).digest('hex').slice(0, 12);
             html = html.replace(match[0], match[0].replace(asset, `${asset}?v=${hash}`));

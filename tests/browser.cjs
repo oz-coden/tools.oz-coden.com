@@ -34,6 +34,37 @@ const server = createServer(async (req, res) => {
         page.setDefaultTimeout(15000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
+        await check('shared directory layout and accessible dialog across both sites', async () => {
+            const { directory, row } = await import('../shared/ui/site.mjs');
+            const rows = row({ href:'/github', title:'GitHub', group:'/github', description:'oz-coden', copy:true });
+            const link = directory({site:'link',title:'リンク集',description:'リンク一覧',rows});
+            await page.route(base + '/sample-link', r => r.fulfill({ contentType:'text/html', body:link }));
+            for (const width of [320,390,768,1280]) {
+                await page.setViewportSize({ width, height: 860 });
+                let reference;
+                for (const path of ['/', '/sample-link']) {
+                    await page.goto(base + path);
+                    const metrics = await page.evaluate(() => ['header', 'main', 'h1', '.ui-nav', '.ui-heading p'].map(q => {
+                        const {x,y,width,height}=document.querySelector(q).getBoundingClientRect();
+                        return [x,y,width,...(q==='main'||q==='.ui-heading p'?[]:[height])];
+                    }));
+                    if (reference) assert.deepEqual(metrics,reference);
+                    reference=metrics;
+                    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                    for (const action of ['close','escape','backdrop']) {
+                        await page.locator('#ice').click();
+                        assert(await page.locator('#freezer').isVisible());
+                        if (action==='close') await page.locator('[data-oz-close]').click();
+                        else if (action==='escape') await page.keyboard.press('Escape');
+                        else await page.mouse.click(3,3);
+                        assert(await page.locator('#freezer').isHidden());
+                        assert(await page.locator('#ice').evaluate(el=>el===document.activeElement));
+                    }
+                }
+            }
+            await page.unroute(base + '/sample-link');
+            await page.setViewportSize({width:1280,height:720});
+        });
         await check('index links to every catalog application', async () => {
             await page.goto(base);
             assert.equal(await page.locator('.tool-card').count(), catalog.tools.length);

@@ -27,3 +27,8 @@
     .tool-card p { grid-area: 3 / 1; font-size: .875rem; }
     .tool-card::after { grid-area: 2 / 2; }
 }
+
+.tool-card[data-group="テキスト"] .ui-eyebrow { color: var(--green); }
+.tool-card[data-group="データ"] .ui-eyebrow,
+.tool-card[data-group="検索"] .ui-eyebrow { color: var(--violet); }
+.tool-card[data-group="画像"] .ui-eyebrow { color: var(--orange); }

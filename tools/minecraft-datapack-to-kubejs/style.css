@@ -1,0 +1,36 @@
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.workspace > .ui-panel { margin-top: 0; }
+.drop-zone { border: 2px dashed var(--c-border); border-radius: 8px; padding: 20px; background: var(--c-bg-main); }
+.drop-zone.dragover { border-color: var(--c-accent); }
+.drop-zone p { margin: 0 0 16px; font-weight: 650; }
+.drop-zone input[type="file"] { display: block; max-width: 100%; font-size: .875rem; }
+.folder-label { margin-top: 20px; }
+.paste-details { margin-top: 24px; }
+.paste-details summary { cursor: pointer; font-weight: 650; margin-bottom: 16px; }
+.paste-details input { margin-bottom: 16px; }
+.paste-details .ui-actions { margin-top: 14px; }
+.namespace-label { margin-top: 20px; }
+.ui-main .checkbox-label { display: flex; gap: 10px; align-items: start; margin-top: 24px; }
+.checkbox-label input { margin-top: 4px; }
+.settings-actions { margin-top: 24px; }
+.merged-note { margin: 0 0 20px; }
+#merged-output { height: 520px; margin-bottom: 16px; }
+.ui-main textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .875rem; }
+.ui-main code { overflow-wrap: anywhere; }
+.ui-main button { min-height: 44px; }
+.ui-main button:disabled { opacity: .45; cursor: not-allowed; }
+.result-count { font-size: .8125rem; color: var(--c-text-sub); }
+.files-section { margin-top: 36px; }
+.files-section h2 { margin: 0; font-size: 1.2rem; }
+#file-list { margin-top: 20px; }
+.file-card h3 { margin: 0 0 16px; font-size: 1rem; overflow-wrap: anywhere; }
+.file-card .source-id { max-width: 600px; }
+.file-card details { margin-top: 18px; }
+.file-card summary { cursor: pointer; color: var(--c-accent); font-weight: 650; }
+.file-code { margin: 12px 0; min-height: 160px; }
+.file-note { margin: 12px 0; }
+.file-card .ui-status { white-space: pre-line; }
+.environment-note { padding: 0 4px; }
+#status:empty, #export-status:empty { display: none; }
+@media (max-width: 900px) { .workspace { grid-template-columns: minmax(0, 1fr); gap: 20px; } #merged-output { height: 360px; } }
+@media (max-width: 480px) { .drop-zone { padding: 14px; } }

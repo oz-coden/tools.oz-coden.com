@@ -1,0 +1,44 @@
+{
+  "ui": {
+    "repository": "oz-coden/oz-coden.com-ui-web",
+    "ref": "a882dd0fe90b3636fa03a4b14862074458605678"
+  },
+  "tools": {
+    "webpage-ide": {
+      "repository": "oz-coden/simple-web-ide-for-webpage",
+      "commit": "afd6de7653df54438644edf15f28c6d9bf143c6a"
+    },
+    "dummy-text-generator": {
+      "repository": "oz-coden/dummy-text-generator-web",
+      "commit": "39c320bf943fcb0cce1d32e927784b8fd43ee4c7"
+    },
+    "json-visualizer": {
+      "repository": "oz-coden/json-visualizer-web",
+      "commit": "8b53cfb0945ad2760c039b5749ad62ea18a3d19b"
+    },
+    "nexus-search": {
+      "repository": "oz-coden/nexus-search-web",
+      "commit": "9aa58309a921063f86fcbdc3e50dad18166f5b22"
+    },
+    "random-re-visualizer": {
+      "repository": "oz-coden/random-re-visualizer-web",
+      "commit": "36bda94592c71d5fb5cba61e42d64843f76c6cd7"
+    },
+    "text-analyzer": {
+      "repository": "oz-coden/text-analyzer-web",
+      "commit": "cb9a8123fba0f7191e56c24da81607aae3c07ddc"
+    },
+    "2d-code-generator": {
+      "repository": "oz-coden/2d-code-generator-web",
+      "commit": "066bab5dd2b0905feec0686dafc75a44a20cfe4f"
+    },
+    "minecraft-datapack-to-kubejs": {
+      "repository": "oz-coden/minecraft-datapack-to-kubejs-web",
+      "commit": "1054d77c19ee9dc31bad6f78acf8a67d8ac2807f"
+    },
+    "markdown-editor": {
+      "repository": "oz-coden/markdown-editor-web",
+      "commit": "31dda8479bf62a004b21879581b2e3ada18d1c87"
+    }
+  }
+}

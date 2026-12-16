@@ -1,22 +1,24 @@
-import { access, readFile } from 'node:fs/promises';
-import { resolve, dirname, join } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const args = process.argv.slice(2);
-const sourceRoot = args.includes('--source-root') ? resolve(args[args.indexOf('--source-root') + 1]) : join(root, '.sources');
-const catalog = JSON.parse(await readFile(join(root, 'catalog.json'), 'utf8'));
-let checks = 0;
-for (const tool of catalog.tools) {
-    const directory = join(sourceRoot, tool.repository.split('/')[1]);
-    for (const [file, options] of [['tests/archive.test.cjs', ['--test']], ['tests/converter.test.cjs', ['--test']], ['tests/browser.cjs', []]]) {
-        const script = join(directory, file);
-        try { await access(script); } catch (_) { continue; }
-        console.log(`Checking ${tool.repository}: ${file}`);
-        execFileSync(process.execPath, [...options, script], { cwd: directory, stdio: 'inherit' });
-        checks++;
+const root = fileURLToPath(new URL('../', import.meta.url));
+const { tools } = JSON.parse(await readFile(join(root, 'catalog.json'), 'utf8'));
+assert.deepEqual((await readdir(join(root, 'tools'))).sort(), tools.map(t => t.slug).sort());
+const tests = join(root, 'tests');
+for (const { slug } of tools) {
+    for (const file of await readdir(join(root, 'tools', slug))) {
+        if (file.endsWith('.js')) execFileSync(process.execPath, ['--check', join(root, 'tools', slug, file)]);
     }
 }
-if (checks === 0) throw new Error('No dedicated source checks found. Assemble the source repositories first.');
-console.log(`Completed ${checks} dedicated source suites.`);
+for (const dir of await readdir(tests, {withFileTypes:true})) {
+    if (!dir.isDirectory()) continue;
+    for (const name of (await readdir(join(tests, dir.name))).sort()) {
+        if (!name.endsWith('.cjs')) continue;
+        const file = join(tests, dir.name, name);
+        console.log('Checking', file);
+        execFileSync(process.execPath, name.endsWith('.test.cjs') ? ['--test', file] : [file], {cwd:root,stdio:'inherit'});
+    }
+}

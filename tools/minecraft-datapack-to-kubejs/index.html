@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; font-src 'self'">
+    <meta name="description" content="データパックのレシピJSONをKubeJSスクリプトに変換。複数ファイル・フォルダー入力、個別・一括保存に対応し、入力は外部送信しません。">
+    <title>Datapack → KubeJS | oz-coden tools</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="vendor/ui/ui.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="vendor/ui/ui.js"></script>
+    <script src="converter.js" defer></script>
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header class="ui-header" data-ui-header data-home="../" data-title="Datapack → KubeJS" data-source="https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/minecraft-datapack-to-kubejs"><a class="ui-brand" href="../">oz-coden tools</a></header>
+    <main class="ui-main ui-wide">
+        <div class="ui-heading"><p class="ui-eyebrow">開発</p><h1>レシピJSON → KubeJS</h1><p class="ui-description">データパックのレシピを、編集できるKubeJSスクリプトに。</p></div>
+        <div class="workspace">
+            <div class="ui-stack">
+                <section class="ui-panel" aria-labelledby="import-heading">
+                    <h2 id="import-heading">1. レシピを読み込む</h2>
+                    <div id="drop-zone" class="drop-zone">
+                        <p>JSONファイルをまとめてドロップ</p>
+                        <label for="file-input">JSONファイルを選択</label><input id="file-input" type="file" accept=".json,application/json" multiple>
+                        <label for="folder-input" class="folder-label">データパックフォルダーを選択</label><input id="folder-input" type="file" webkitdirectory multiple>
+                    </div>
+                    <p class="ui-note">フォルダーでは <code>data/&lt;namespace&gt;/recipes/</code> または <code>recipe/</code> 内のJSONを読み込み、元のレシピIDを取得します。ZIPは展開してから選んでください。</p>
+                    <details class="paste-details"><summary>JSONを貼り付ける</summary><label for="paste-name">ファイル名</label><input id="paste-name" type="text" value="recipe.json" maxlength="200"><label for="paste-json">レシピJSON</label><textarea id="paste-json" spellcheck="false" autocomplete="off" placeholder='{"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:oak_log"}],"result":{"item":"minecraft:oak_planks","count":4}}'></textarea><div class="ui-actions"><button id="paste-btn" type="button" class="btn-primary">貼り付けから変換</button><button id="sample-btn" type="button" class="btn-cancel">サンプルを入力</button></div></details>
+                    <p class="ui-note">200ファイル・1ファイル1 MiB・合計10 MiBまで。新しく読み込むと現在の一覧を置き換えます。</p>
+                </section>
+                <section class="ui-panel" aria-labelledby="settings-heading">
+                    <h2 id="settings-heading">2. 変換方法を選ぶ</h2>
+                    <div class="ui-row">
+                        <div><label for="format">レシピの出力形式</label><select id="format"><option value="auto">簡潔なAPI形式（可能な場合）</option><option value="custom">JSON形式を保持（event.custom）</option></select></div>
+                        <div><label for="api">イベントの形式</label><select id="api"><option value="modern">KubeJS 6以降：ServerEvents.recipes</option><option value="legacy">KubeJS 5：onEvent</option></select></div>
+                    </div>
+                    <p class="ui-note">基本的な定形・不定形クラフトは簡潔に変換します。タグの候補配列・追加情報・Mod固有のレシピは、情報を落とさずevent.customへ渡します。</p>
+                    <label for="namespace" class="namespace-label">追加時の名前空間</label><input id="namespace" type="text" value="kubejs" spellcheck="false" autocomplete="off" maxlength="100">
+                    <p class="ui-note">追加するレシピには <code>kubejs:converted/...</code> のようなIDを付けます。</p>
+                    <label class="checkbox-label"><input id="replace" type="checkbox">元のレシピをIDで削除して置き換える</label>
+                    <p class="ui-note">置換には、各ファイルの「元のレシピID」が必要です。出力アイテムを条件にした一括削除は行いません。</p>
+                    <div class="ui-actions settings-actions"><button id="convert-btn" type="button" class="btn-primary" disabled>変換する</button><button id="clear-btn" type="button" class="btn-cancel">すべてクリア</button></div>
+                    <p id="status" class="ui-status" role="status" aria-live="polite"></p>
+                </section>
+                <p class="ui-note environment-note">元のJSONと同じMinecraft・Mod環境向けのスクリプトを生成します。バージョン間のJSON移行や、ゲーム内での実行検証は行いません。保存したJSは <code>kubejs/server_scripts/</code> に配置し、ゲーム内で <code>/reload</code> してください。</p>
+            </div>
+            <section class="ui-panel merged-panel" aria-labelledby="merged-heading">
+                <div class="ui-between"><h2 id="merged-heading">3. まとめて保存</h2><span id="result-count" class="result-count">未変換</span></div>
+                <p class="ui-note merged-note">変換できたレシピを1つのイベントにまとめます。エラーのあるファイルは含めません。</p>
+                <label for="merged-output">KubeJSスクリプト</label><textarea id="merged-output" readonly spellcheck="false" placeholder="変換したコードがここに表示されます。"></textarea>
+                <div class="ui-actions"><button id="copy-all" type="button" class="btn-copy" disabled>まとめてコピー</button><button id="download-all" type="button" class="btn-primary" disabled>recipes.jsを保存</button></div>
+                <p id="export-status" class="ui-status" role="status"></p>
+            </section>
+        </div>
+        <section class="files-section" aria-labelledby="files-heading"><div class="ui-between"><h2 id="files-heading">ファイルごとの結果</h2><span id="source-count" class="ui-note">0ファイル</span></div><p class="ui-note">元のレシピIDは、出力アイテムのIDとは異なります。IDや設定を変更した場合は再変換してください。</p><div id="file-list" class="ui-stack"></div></section>
+        <p class="ui-footer">読み込み・変換・保存はブラウザ内で行います。入力したJSONを外部に送信したり、ブラウザの保存領域に保存したりしません。</p>
+        <noscript><p class="ui-error">変換にはJavaScriptを有効にしてください。</p></noscript>
+    </main>
+</body>
+</html>

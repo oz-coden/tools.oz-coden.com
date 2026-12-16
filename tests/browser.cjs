@@ -262,6 +262,15 @@ const server = createServer(async (req, res) => {
             assert.equal(await visible.count(), catalog.tools.length);
             assert(await query.evaluate(node => node === document.activeElement));
         });
+        await check('all tools link to the catalog and their monorepo sources', async () => {
+            for (const tool of catalog.tools) {
+                await page.goto(base + '/' + tool.slug + '/');
+                const nav = page.getByRole('navigation', {name:'共通ナビゲーション'});
+                assert.equal(await nav.getByText('ツール一覧').evaluate(a => a.href), base + '/');
+                assert.equal(await nav.getByText('GitHub').evaluate(a => a.href),
+                    'https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/' + tool.slug);
+            }
+        });
         await check('shared themes persist across tools and every page fits desktop and mobile', async () => {
             await page.goto(base);
             const theme = page.getByRole('combobox', { name: '表示テーマ' });

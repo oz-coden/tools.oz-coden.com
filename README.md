@@ -2,6 +2,10 @@
 
 [tools.oz-coden.com](https://tools.oz-coden.com/) の公開専用リポジトリです。独立したツールと共通UIを集め、機能検査を通過した静的ファイルをGitHub Pagesへ公開します。公開サイトにAPIサーバーやNode.jsの実行環境は不要です。
 
+## ツールを探す
+
+名前、説明、URL の識別名、分野を対象に、空白で区切った語をすべて含むツールを表示します。全角英数字と半角英数字、大文字と小文字は区別しません。検索条件は URL の # 以降に記録されます。共有する URL にも含まれます。「クリア」で全件に戻ります。
+
 ## ツール
 
 | パス | ソース |
@@ -17,6 +21,10 @@
 | `/markdown-editor/` | [markdown-editor-web](https://github.com/oz-coden/markdown-editor-web) |
 
 ツール本体はそれぞれのリポジトリで変更します。配色・ヘッダー・フォームなどの共通部品は [oz-coden.com-ui-web](https://github.com/oz-coden/oz-coden.com-ui-web) で変更します。
+
+## 共通 UI の更新
+
+`catalog.json` の `sharedUi.ref` は検証済みのコミット SHA に固定します。更新時は対象 SHA を変更し、一覧と全ツールでテーマ選択、モバイル表示、各機能を検証します。各ツールの独立配布版はそれぞれのリポジトリで管理し、集約サイトでは同じ UI を全件に適用します。
 
 ## 公開の仕組み
 

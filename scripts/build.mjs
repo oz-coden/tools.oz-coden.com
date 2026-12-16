@@ -77,7 +77,11 @@ for (let i = 0; i < catalog.tools.length; i++) {
     await ui(destination);
 }
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const cards = catalog.tools.map(item => `<a class="tool-card ui-panel" href="${item.slug}/"><span class="ui-eyebrow">${escape(item.category)}</span><h2>${escape(item.title)} <span aria-hidden="true">↗</span></h2><p>${escape(item.description)}</p></a>`).join('\n');
+const labels = {
+    'DEVELOPER TOOLS': '開発', 'TEXT TOOLS': 'テキスト', 'DATA TOOLS': 'データ',
+    'SEARCH TOOLS': '検索', 'IMAGE TOOLS': '画像',
+};
+const cards = catalog.tools.map(item => `<a class="tool-card" href="${item.slug}/"><span class="ui-eyebrow">${escape(labels[item.category] ?? item.category)}</span><h2>${escape(item.title)}</h2><p>${escape(item.description)}</p></a>`).join('\n');
 await writeFile(join(output, 'index.html'), (await readFile(join(root, 'index.html'), 'utf8')).replace('<!-- TOOL_CARDS -->', cards));
 await cp(join(root, 'style.css'), join(output, 'style.css'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));

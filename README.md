@@ -46,3 +46,9 @@ PR では検証のみ実行し、main の検査が成功した場合に _site/ �
 ## ライセンス
 
 [MIT](LICENSE)。各ツールと共通 UI の LICENSE、第三者ライブラリのライセンス・通知は配布物にも同梱します。
+
+## Cloudflare Workers Static Assets
+
+Workers Builds で oz-coden-tools をリポジトリ直下に接続します。依存関係の自動インストールを有効にし、ビルドコマンドは空欄、デプロイコマンドは `npx wrangler deploy` に設定します。Wrangler が npm run build を実行し、生成した _site/ だけを配信します。デプロイコマンドに `--assets .` を追加すると配信元が上書きされるため、指定しないでください。
+
+独自ドメインの割り当ては設定に含みません。切り替え前に workers.dev で build-info.json、各ツールの直リンク、Web IDE の recovery.html、存在しないパスの 404 を確認します。

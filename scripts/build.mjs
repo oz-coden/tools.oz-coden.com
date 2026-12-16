@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const catalog = JSON.parse(await readFile(join(root, 'catalog.json'), 'utf8'));
 const output = join(root, '_site');
-const revision = process.env.GITHUB_SHA || 'local';
+const revision = process.env.GITHUB_SHA || process.env.WORKERS_CI_COMMIT_SHA || 'local';
 const info = { publisher: revision, tools: catalog.tools.map(tool => tool.slug) };
 const uiDirectory = join(root, 'shared', 'ui');
 const names = new Set();
@@ -44,6 +44,7 @@ for (const { slug } of catalog.tools) {
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const cards = catalog.tools.map(item => `<a class="tool-card" data-group="${escape(item.category)}" href="${item.slug}/"><span class="ui-eyebrow">${escape(item.category)}</span><h2>${escape(item.title)}</h2><p>${escape(item.description)}</p></a>`).join('\n');
 await writeFile(join(output, 'index.html'), (await readFile(join(root, 'index.html'), 'utf8')).replace('<!-- TOOL_CARDS -->', cards));
+await cp(join(root, '404.html'), join(output, '404.html'));
 await cp(join(root, 'style.css'), join(output, 'style.css'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
 await ui(output);

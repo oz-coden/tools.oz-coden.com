@@ -210,6 +210,45 @@ const server = createServer(async (req, res) => {
             await page.locator('#countValue').press('Enter');
             assert.equal(await page.locator('#outputText').inputValue(), '日本語日');
         });
+        await check('reading speed, punctuation, clearing and undo use the current draft', async () => {
+            await page.goto(base + '/text-analyzer/');
+            const input = page.locator('#text-input');
+            await input.fill('😀'.repeat(292));
+            await page.fill('#reading-speed', '292');
+            assert.equal(await page.textContent('#count-reading-time'), '約 1分 0秒');
+            await page.fill('#reading-speed', '0');
+            assert.equal(await page.getAttribute('#reading-speed', 'aria-invalid'), 'true');
+            await input.fill('え？ はい！\nOK.');
+            assert.equal(await page.textContent('#count-sentences'), '3');
+            await page.click('#clear');
+            await page.click('#undo-clear');
+            assert.equal(await input.inputValue(), 'え？ はい！\nOK.');
+            await input.press('Escape');
+            await input.fill('次');
+            assert.equal(await page.locator('#undo-clear').isVisible(), false);
+        });
+        await check('dummy text handles surrogate pairs and invalidates stale results', async () => {
+            await page.goto(base + '/dummy-text-generator/');
+            await page.selectOption('#textSource','custom');
+            await page.fill('#customString','😀ab');
+            for (const n of [1, 3, 4, 7]) {
+                await page.fill('#countValue', String(n));
+                assert(await page.locator('#copyBtn').isDisabled());
+                await page.press('#countValue','Enter');
+                assert.equal(await page.inputValue('#outputText'), Array.from('😀ab'.repeat(3)).slice(0,n).join(''));
+            }
+        });
+        await check('regex edits cancel pending work and Enter starts fresh results', async () => {
+            await page.goto(base + '/random-re-visualizer/');
+            await page.fill('#regex-pattern','^abc$');
+            await page.press('#regex-pattern','Enter');
+            await page.fill('#regex-pattern','^xyz$');
+            assert.equal(await page.textContent('#output-area'), '');
+            await page.press('#regex-pattern','Enter');
+            await page.waitForFunction(() => document.querySelector('#output-area').textContent.includes('"xyz"'));
+            await page.fill('#regex-flags','i');
+            assert.equal(await page.textContent('#output-area'), '');
+        });
         await check('recipe converter produces KubeJS and requires IDs for replacement', async () => {
             await page.goto(base + '/minecraft-datapack-to-kubejs/');
             await page.locator('.paste-details summary').click();

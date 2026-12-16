@@ -22,11 +22,16 @@
         </div>
         <section class="ui-panel">
             <label for="text-input">解析するテキスト</label><textarea id="text-input" placeholder="ここにテキストを入力してください"></textarea>
-            <p class="ui-note">入力欄でEscキーを押すとクリアします。文字数はUnicodeコードポイント単位で、改行は含めません。文章数は「。」と「.」で区切り、空白だけの部分は数えません。</p>
+            <p class="ui-note">入力欄でEscキーを押すとクリアします。文字数はUnicodeコードポイント単位で、改行は含めません。文章数は句点・ピリオド・感嘆符・疑問符で区切り、空白だけの部分は数えません。</p>
+            <div class="ui-between reading-options">
+                <label for="reading-speed">読む速さ（字/分）<input id="reading-speed" type="number" value="500" min="1" step="1" required></label>
+                <div class="ui-actions"><button class="ui-button" id="clear">クリア</button>
+                <button class="ui-button" id="undo-clear" hidden>クリアを取り消す</button></div>
+            </div>
             <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-value text-md" id="count-reading-time">0秒</div>
-                <div class="stat-label">読了予測 (500字/分)</div>
+                <div class="stat-label">所要時間（空白除く）</div>
             </div>
             <div class="stat-card">
                 <div class="stat-value" id="count-manuscript">0</div>

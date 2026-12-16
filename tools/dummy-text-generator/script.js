@@ -23,6 +23,7 @@ generateMode.addEventListener('change', (e) => {
 });
 
 function generateText() {
+    generation++;
     const count = Number(document.getElementById('countValue').value);
     const status = document.getElementById('tool-status');
     status.textContent = '';
@@ -34,23 +35,52 @@ function generateText() {
     }
     let base = textSource.value === 'custom' ? document.getElementById('customString').value : PRESET_TEXTS[textSource.value];
     if (!base) { status.textContent = 'カスタム文字列を入力してください。'; return; }
-    const chars = Array.from(base);
-    const length = generateMode.value === 'length' ? count : chars.length * count;
-    if (length > 1000000) { status.textContent = '生成結果は100万文字以下にしてください。'; return; }
-    const result = generateMode.value === 'repeat' ? base.repeat(count)
-        : base.repeat(Math.floor(count / chars.length)) + chars.slice(0, count % chars.length).join('');
+    // A length-limited request never needs to scan beyond the requested prefix.
+    let points = 0;
+    let end = 0;
+    const repeat = generateMode.value === 'repeat';
+    for (const char of base) {
+        points++;
+        end += char.length;
+        if (repeat && points * count > 1000000) {
+            status.textContent = '生成結果は100万文字以下にしてください。';
+            return;
+        }
+        if (!repeat && points === count) break;
+    }
+    const length = repeat ? points * count : count;
+    let result;
+    if (repeat) result = base.repeat(count);
+    else if (points === count) result = base.slice(0, end);
+    else {
+        const remainder = count % points;
+        let prefix = 0;
+        for (let i = 0; i < remainder; i++) prefix += base.codePointAt(prefix) > 0xffff ? 2 : 1;
+        result = base.repeat(Math.floor(count / points)) + base.slice(0, prefix);
+    }
     document.getElementById('outputText').value = result;
     document.getElementById('copyBtn').disabled = false;
     document.getElementById('copyBtn').textContent = 'クリップボードにコピー';
     status.textContent = `${length.toLocaleString()}文字を生成しました。`;
 }
+let generation = 0;
+function invalidate() {
+    generation++;
+    document.getElementById('outputText').value = '';
+    document.getElementById('copyBtn').disabled = true;
+    document.getElementById('tool-status').textContent = '';
+}
+document.getElementById('generator-form').addEventListener('input', invalidate);
 async function copyToClipboard() {
+    const current = generation;
     const output = document.getElementById('outputText');
     if (!output.value) return;
     try {
         await OzUI.copyText(output.value);
+        if (generation !== current) return;
         document.getElementById('copyBtn').textContent = 'コピーしました！';
     } catch (_) {
+        if (generation !== current) return;
         output.select();
         document.getElementById('tool-status').textContent = 'コピーできませんでした。選択されたテキストを手動でコピーしてください。';
     }

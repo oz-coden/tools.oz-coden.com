@@ -1,61 +1,74 @@
-const textInput = document.getElementById('text-input');
-const elReadingTime = document.getElementById('count-reading-time');
-const elManuscript = document.getElementById('count-manuscript');
-const elCharsAll = document.getElementById('count-chars-all');
-const elChars = document.getElementById('count-chars');
-const elLines = document.getElementById('count-lines');
-const elParagraphs = document.getElementById('count-paragraphs');
-const elSentences = document.getElementById('count-sentences');
-const elPunctuation = document.getElementById('count-punctuation');
+'use strict';
+const input = document.querySelector('#text-input');
+const speed = document.querySelector('#reading-speed');
+const undo = document.querySelector('#undo-clear');
+const clear = document.querySelector('#clear');
+let previous = '';
+let characters = 0;
 
-function updateCounts() {
-    const text = textInput.value;
-
-    if (!text) {
-        elReadingTime.innerText = '0秒';
-        elManuscript.innerText = '0枚';
-        elCharsAll.innerText = '0';
-        elChars.innerText = '0';
-        elLines.innerText = '0';
-        elParagraphs.innerText = '0';
-        elSentences.innerText = '0';
-        elPunctuation.innerText = '0';
-        return;
-    }
-
-    const textWithoutNewlines = text.replace(/\n/g, '');
-    const textStrictlyNoSpace = text.replace(/\s+/g, '');
-    const lines = text.split(/\n/);
-
-    elCharsAll.innerText = Array.from(textWithoutNewlines).length;
-    elChars.innerText = Array.from(textStrictlyNoSpace).length;
-    elLines.innerText = lines.length;
-    elParagraphs.innerText = text.split(/\n+/).filter(part => part.trim()).length;
-    elSentences.innerText = text.split(/[。.]/).filter(part => part.trim()).length;
-
-    const punctuationMatches = text.match(/[、。，．,.]/g);
-    elPunctuation.innerText = punctuationMatches ? punctuationMatches.length : 0;
-
-    const totalSeconds = Math.ceil((Array.from(textStrictlyNoSpace).length / 500) * 60);
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    elReadingTime.innerText = minutes > 0 ? `約 ${minutes}分 ${seconds}秒` : `約 ${seconds}秒`;
-
-    let manuscriptTotalLines = 0;
-    for (let i = 0; i < lines.length; i++) {
-        const lineLength = Array.from(lines[i]).length;
-        manuscriptTotalLines += lineLength === 0 ? 1 : Math.ceil(lineLength / 20);
-    }
-    elManuscript.innerText = `${Math.ceil(manuscriptTotalLines / 20)}枚`;
+function updateTime() {
+    const rate = speed.valueAsNumber;
+    const valid = speed.validity.valid;
+    speed.setAttribute('aria-invalid', String(!valid));
+    const seconds = valid ? Math.ceil(characters * 60 / rate) : 0;
+    document.querySelector('#count-reading-time').textContent = !valid ? '速度を確認' :
+        !seconds ? '0秒' : seconds < 60 ? `約 ${seconds}秒` :
+        `約 ${Math.floor(seconds / 60)}分 ${seconds % 60}秒`;
 }
 
-textInput.addEventListener('input', updateCounts);
-
-textInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        textInput.value = '';
-        updateCounts();
+function updateCounts() {
+    const text = input.value;
+    let all = 0, lines = text ? 1 : 0, paragraphs = 0, sentences = 0, punctuation = 0;
+    let columns = 0, rows = 0, inParagraph = false, inSentence = false;
+    characters = 0;
+    // Iterate over code points without building intermediate arrays of characters or lines.
+    for (const ch of text) {
+        if (ch === '\n') {
+            rows += Math.max(1, Math.ceil(columns / 20));
+            columns = 0;
+            lines++;
+            inParagraph = false;
+            continue;
+        }
+        all++;
+        columns++;
+        if (/\s/u.test(ch)) continue;
+        characters++;
+        if (!inParagraph) paragraphs++;
+        inParagraph = true;
+        if ('、。，．,.'.includes(ch)) punctuation++;
+        if ('。.！!？?．'.includes(ch)) inSentence = false;
+        else {
+            if (!inSentence) sentences++;
+            inSentence = true;
+        }
     }
-});
-
+    if (text) rows += Math.max(1, Math.ceil(columns / 20));
+    const counts = { 'chars-all': all, chars: characters, lines, paragraphs, sentences, punctuation,
+        manuscript: Math.ceil(rows / 20) + '枚' };
+    for (const [key, value] of Object.entries(counts))
+        document.getElementById('count-' + key).textContent = value;
+    clear.disabled = !text;
+    undo.hidden = !previous;
+    updateTime();
+}
+function clearText() {
+    if (!input.value) return;
+    previous = input.value;
+    input.value = '';
+    updateCounts();
+    input.focus();
+}
+clear.onclick = clearText;
+undo.onclick = () => {
+    input.value = previous;
+    previous = '';
+    updateCounts();
+    input.focus();
+};
+input.oninput = () => { previous = ''; updateCounts(); };
+input.onkeydown = event => {
+    if (event.key === 'Escape' && !event.isComposing) clearText();
+};
+speed.oninput = updateTime;
 updateCounts();

@@ -1,5 +1,5 @@
 {
-  "sharedUi": {"repository": "oz-coden/oz-coden.com-ui-web", "ref": "main"},
+  "sharedUi": {"repository": "oz-coden/oz-coden.com-ui-web", "ref": "a882dd0fe90b3636fa03a4b14862074458605678"},
   "tools": [
     {"slug": "webpage-ide", "repository": "oz-coden/simple-web-ide-for-webpage", "ref": "main", "directory": "webpage-ide", "title": "Web IDE", "category": "DEVELOPER TOOLS", "description": "HTML・CSS・JavaScriptを編集して、すぐにプレビュー。"},
     {"slug": "dummy-text-generator", "repository": "oz-coden/dummy-text-generator-web", "ref": "main", "directory": ".", "title": "ダミーテキストジェネレーター", "category": "TEXT TOOLS", "description": "指定した文字数や回数に合わせてダミー文章を生成。"},

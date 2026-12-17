@@ -1,5 +1,5 @@
 import { buildGames } from '../errors/build.mjs';
-import { header, directory, row, footer } from '../shared/ui/site.mjs';
+import { iconLink, header, directory, row, footer } from '../shared/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,6 +81,7 @@ async function versionAssets(directory) {
         if (entry.isDirectory()) { await versionAssets(file); continue; }
         if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
         let html = await readFile(file, 'utf8');
+        if (!html.includes('rel="icon"')) html=html.replace('</head>',iconLink+'\n</head>');
         const references = [...html.matchAll(/\b(?:src|href)\s*=\s*(["'])([A-Za-z0-9_.\/-]+\.(?:css|js))\1/g)];
         for (const match of references) {
             const asset = match[2];

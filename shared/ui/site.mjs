@@ -2,6 +2,13 @@
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;')
 
+// Use the same geometry for the header, favicon and sharing images.
+export function monogram(ink='currentColor',accent='var(--blue)') {
+  return `<circle cx="10" cy="14" r="8" stroke="${ink}"/><path d="M15 6h11L14 22h12" stroke="${accent}"/>`
+}
+export const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" stroke-width="3"><style>svg{color:#191c21;--blue:#235fbd}@media(prefers-color-scheme:dark){svg{color:#eff1f3;--blue:#8fbaff}}</style>${monogram()}</svg>`
+export const iconLink = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(favicon)}">`
+
 export function header({site, source, home, lang="ja"}) {
   const tools = site === 'tools'
   const en = lang === 'en'
@@ -10,7 +17,7 @@ export function header({site, source, home, lang="ja"}) {
   return `<header class="ui-header">
     <a class="ui-brand" href="${esc(home)}" aria-label="oz-coden${site==='home'?'':tools?' Tools':' Links'}">
       <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">
-        <circle cx="10" cy="14" r="8" stroke="var(--blue)"/><circle cx="18" cy="14" r="8" stroke="var(--green)"/>
+        ${monogram()}
       </svg><span>oz-coden</span>
     </a>
     <nav class="ui-nav" aria-label="${en?'Site navigation':'共通ナビゲーション'}">
@@ -43,6 +50,7 @@ export function row({href, title, description, group, color='blue', copy=false})
 export function footer(site, current = false, lang = 'ja') {
   const hub = site === 'tools' ? '/errors/' : 'https://tools.oz-coden.com/errors/'
   return `<footer class="ui-site-footer"><span>© oz-coden</span>
+    ${site==='home'?`<a href="/legal/">${lang==='en'?'Site policy':'このサイトについて'}</a>`:''}
     <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : lang==='en'?'Games & extras':'ゲームと小ネタ'}</a>
   </footer>`
 }
@@ -56,6 +64,7 @@ export function directory({site,title,description,rows,notice='',filters='',scri
   return `<!doctype html>
 <html lang="ja">
 <head>
+  ${iconLink}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   ${tools && !missing ? '' : '<meta name="robots" content="noindex,follow">'}

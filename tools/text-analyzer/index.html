@@ -1,23 +1,10 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="文字数・行数・段落数と、読了時間の目安をまとめて確認できます。">
-    <title>文字数カウント | oz-coden tools</title>
-    <script src="vendor/ui/ui.js"></script>
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
+<!-- TOOL_HEAD -->
     <script src="script.js" defer></script>
 </head>
 <body>
     <!-- SITE_HEADER -->
     <main class="ui-main">
-        <div class="ui-heading">
-            <p class="ui-eyebrow">テキスト</p>
-            <h1>文字数カウント</h1>
-            <p class="ui-description">文字数・行数・段落数と、読了時間の目安をまとめて確認できます。</p>
-        </div>
+        <!-- TOOL_HEADING -->
         <section class="ui-panel">
             <label for="text-input">解析するテキスト</label><textarea id="text-input" placeholder="ここにテキストを入力してください"></textarea>
             <p class="ui-note">入力欄でEscキーを押すとクリアします。文字数はUnicodeコードポイント単位で、改行は含めません。文章数は句点・ピリオド・感嘆符・疑問符で区切り、空白だけの部分は数えません。</p>

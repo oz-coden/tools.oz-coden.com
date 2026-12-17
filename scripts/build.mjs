@@ -1,3 +1,4 @@
+import { securityMeta, toolPage } from './tool-policy.mjs';
 import { buildGames } from '../errors/build.mjs';
 import { iconLink, header, directory, row, footer } from '../shared/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
@@ -37,17 +38,25 @@ async function copyPublic(from, to) {
         else if (entry.isFile() && (entry.name === 'LICENSE' || /\.(?:html|css|js|json|txt|svg|png|jpe?g|webp|ico|woff2?)$/i.test(entry.name))) await cp(join(from, entry.name), join(to, entry.name));
     }
 }
-for (const { slug } of catalog.tools) {
+for (const tool of catalog.tools) {
+    const { slug } = tool;
     const destination = join(output, slug);
     await copyPublic(join(root, 'tools', slug), destination);
     for (const file of ['index.html', 'LICENSE']) await readFile(join(destination, file));
     await ui(destination);
+    await cp(join(root,'scripts/notice.css'),join(destination,'vendor/ui/notice.css'));
+    if (slug==='webpage-ide') {
+        const source=join(root,'node_modules/monaco-editor');
+        const target=join(destination,'vendor/monaco');
+        await cp(join(source,'min/vs'),join(target,'vs'),{recursive:true});
+        for (const name of ['LICENSE','ThirdPartyNotices.txt']) await cp(join(source,name),join(target,name));
+    }
     const markup = header({site:'tools', home:'../', source:'https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/'+slug});
     for (const name of ['index.html', ...(slug==='webpage-ide'?['recovery.html']:[])]) {
         const file = join(destination,name);
         const html = await readFile(file,'utf8');
         if (!html.includes('<!-- SITE_HEADER -->')) throw Error('Missing header slot: '+file);
-        const body = html.replace('<!-- SITE_HEADER -->', markup);
+        const body = toolPage(html, tool, name==='recovery.html').replace('<!-- SITE_HEADER -->', markup);
         // The IDE uses the entire viewport for the editor and preview.
         const immersive = slug === 'webpage-ide' && name === 'index.html';
         await writeFile(file, immersive ? body : body.replace('</body>', footer('tools')+'\n</body>'));
@@ -57,7 +66,7 @@ const accents = {テキスト:'green', データ:'violet', 検索:'violet', 画�
 const page = {
     site: 'tools', title: 'Webツール',
     description: 'テキストの整理やコードの編集に使える、ブラウザで動くツールです。',
-    notice: '入力したテキストやコードの処理はブラウザ内で行います。検索・外部リンク・Web IDEの外部リソース参照では通信が発生します。',
+    notice: '入力は原則としてブラウザ内で処理します。検索や外部画像の読み込み、コード実行時の通信については、各ツールの「入力データと外部通信」をご覧ください。ページの閲覧状況はCloudflare Web Analyticsで集計する場合があります。',
     filters: `<div id="filters" hidden>
             <input type="search" id="query" aria-label="ツールを検索" placeholder="名前や説明で検索">
             <select id="category" aria-label="分野"><option value="">すべての分野</option></select>
@@ -68,8 +77,9 @@ const page = {
     rows: catalog.tools.map(item=>row({href:item.slug+'/',title:item.title,description:item.description,
         group:item.category,color:accents[item.category]})).join('\n')
 };
-await writeFile(join(output,'index.html'),directory(page));
-await writeFile(join(output,'404.html'),directory({...page,missing:true}));
+const catalogPage = options => directory(options).replace('<head>', '<head>\n  '+securityMeta());
+await writeFile(join(output,'index.html'),catalogPage(page));
+await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
 await ui(output);
@@ -95,6 +105,8 @@ async function versionAssets(directory) {
     }
 }
 await versionAssets(output);
+// Keep automatic analytics and other HTML transforms out of the sandbox runner.
+await writeFile(join(output,'_headers'),'/webpage-ide/runner*\n  Cache-Control: public, no-transform, max-age=0, must-revalidate\n  Referrer-Policy: no-referrer\n');
 await writeFile(join(output, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
 await writeFile(join(output, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
 await writeFile(join(output, '.nojekyll'), '');

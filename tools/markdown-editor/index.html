@@ -1,13 +1,4 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Markdownを編集しながらプレビュー。ファイルの読み込み・保存、自動保存に対応したブラウザ用エディターです。">
-    <title>Markdown Editor | oz-coden tools</title>
-    <script src="vendor/ui/ui.js"></script>
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
+<!-- TOOL_HEAD -->
     <script src="vendor/dompurify/purify.min.js" defer></script>
     <script src="preview.js" defer></script>
     <script src="script.js" defer></script>
@@ -15,11 +6,7 @@
 <body>
     <!-- SITE_HEADER -->
     <main class="ui-main ui-wide">
-        <div class="ui-heading">
-            <p class="ui-eyebrow">テキスト</p>
-            <h1>Markdown Editor</h1>
-            <p class="ui-description">書きながら、仕上がりを確認。Markdownをブラウザで手軽に編集できます。</p>
-        </div>
+        <!-- TOOL_HEADING -->
         <section class="ui-panel document-bar" aria-label="ファイル操作">
             <div class="file-name">
                 <label for="filename">ファイル名</label>
@@ -40,8 +27,9 @@
                 <button class="view-button" data-view="editor" aria-pressed="false" type="button">編集</button>
                 <button class="view-button" data-view="preview" aria-pressed="false" type="button">プレビュー</button>
             </div>
-            <label class="image-option"><input id="external-images" type="checkbox"> 外部画像を読み込む</label>
+            <label class="image-option"><input id="external-images" aria-describedby="image-notice" type="checkbox"> 外部画像を読み込む</label>
         </div>
+        <p class="ui-note" id="image-notice"><!-- DATA_WARNING --></p>
         <div id="workspace" class="workspace" data-view="split">
             <section id="editor-panel" class="editor-panel" aria-labelledby="editor-heading">
                 <div class="pane-heading"><h2 id="editor-heading"><label for="markdown-input">Markdown</label></h2><span class="pane-note">Ctrl / ⌘ + S で保存</span></div>
@@ -66,7 +54,7 @@
             </section>
         </div>
         <p id="tool-status" class="ui-status" role="status" aria-live="polite"></p>
-        <p id="editor-help" class="ui-note">入力内容はこのブラウザに自動保存されます。Markdownの変換は端末内で行います。外部画像の読み込みを有効にすると、画像の取得先に通信します。</p>
+        <p id="editor-help" class="ui-note">入力内容はこのブラウザに自動保存されます。Markdownの変換は端末内で行います。</p>
         <details class="help-panel">
             <summary>対応する記法と使い方</summary>
             <p>見出し、強調、引用、リスト、リンク、画像、表、チェックリスト、取り消し線、コードブロックに対応しています。HTMLは安全な要素だけを表示します。GitHub独自の機能、数式、Mermaid、コードの色分けには対応していません。</p>

@@ -1,23 +1,10 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="検索エンジンの切替、詳細検索、ブックマークをひとつの画面で。">
-    <title>Nexus Search | oz-coden tools</title>
-    <script src="vendor/ui/ui.js"></script>
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
+<!-- TOOL_HEAD -->
     <script src="script.js" defer></script>
 </head>
 <body>
     <!-- SITE_HEADER -->
     <main class="ui-main">
-        <div class="ui-heading">
-            <p class="ui-eyebrow">検索</p>
-            <h1>Nexus Search</h1>
-            <p class="ui-description">検索エンジンの切替、詳細検索、ブックマークをひとつの画面で。</p>
-        </div>
+        <!-- TOOL_HEADING -->
         <div class="ui-stack">
             <section class="ui-panel">
                 <div class="search-controls"><div><label for="search_engine">検索エンジン</label><select id="search_engine">
@@ -25,6 +12,7 @@
                 </select></div><div><label for="search_key">検索キーワード</label>
                 <div class="search-box"><div class="search-input-wrapper"><input id="search_key" type="search" placeholder="検索…（ / でフォーカス）" autocomplete="off"><ul id="history_dropdown" class="history-dropdown" aria-label="検索履歴"></ul></div><button id="search_button" class="btn-primary">検索</button></div>
                 </div></div>
+                <p class="ui-note"><!-- DATA_WARNING --></p>
                 <p id="storage-status" class="ui-status" role="status"></p>
             </section>
             <section class="ui-panel">
@@ -40,7 +28,6 @@
                     <label>サイトまたはドメイン<input id="adv_site" type="text" placeholder="ac.jp"></label>
                     <button id="advanced_search" class="btn-primary">詳細検索を実行</button>
                 </div></details>
-                <p class="ui-note">履歴・ブックマーク・設定はこのブラウザに保存されます。検索は選んだ検索エンジンを別タブで開きます。</p>
             </div>
         </div>
         <dialog id="bookmark_modal" class="ui-dialog"><form id="bookmark_form"><h2>ブックマークを追加</h2>

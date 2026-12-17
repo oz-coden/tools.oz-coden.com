@@ -1,26 +1,13 @@
-<!DOCTYPE html>
-<html lang="ja">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="HTML・CSS・JavaScriptをブラウザで編集。手動プレビュー、ZIP保存、初期化と保存内容の復旧に対応。">
-    <title>Web IDE | oz-coden tools</title>
-    <script src="vendor/ui/ui.js"></script>
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
+<!-- TOOL_HEAD -->
     <script src="archive.js" defer></script>
     <script src="files.js" defer></script>
-    <script src="preview.js" defer></script>
     <script src="script.js" defer></script>
 </head>
-
 <body>
-
     <!-- SITE_HEADER -->
     <main class="ide-main" aria-label="Webページの編集">
     <div class="ide-toolbar">
-        <h1>Web IDE</h1>
+        <!-- TOOL_HEADING -->
         <a href="https://github.com/microsoft/monaco-editor" target="_blank" rel="noopener noreferrer" id="credit">Powered by Monaco Editor</a>
         <span class="status" id="saveStatus" role="status">起動中...</span>
     </div>
@@ -33,20 +20,20 @@
         <button id="reset-drafts" class="ui-button" disabled>初期コードに戻す</button>
         <a class="ui-button" href="recovery.html">保存内容の復旧</a>
     </div>
-    <p id="preview-status" class="preview-status" aria-live="polite">プレビューは停止中です。保存済みコードも起動時には実行しません。</p>
+    <p class="preview-status"><span id="preview-status" aria-live="polite">プレビューは停止中です。</span> <!-- DATA_WARNING --></p>
     <div class="workspace">
         <div class="sidebar">
             <div class="file-tab active" id="tab-html">
-                <button class="file-select" onclick="switchFile('html')" aria-pressed="true">index.html</button>
-                <button class="download-btn" onclick="downloadFile(event, 'html')" title="HTMLを保存" aria-label="HTMLを保存"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
+                <button class="file-select" aria-pressed="true">index.html</button>
+                <button class="download-btn" title="HTMLを保存" aria-label="HTMLを保存"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
             </div>
             <div class="file-tab" id="tab-css">
-                <button class="file-select" onclick="switchFile('css')" aria-pressed="false">style.css</button>
-                <button class="download-btn" onclick="downloadFile(event, 'css')" title="CSSを保存" aria-label="CSSを保存"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
+                <button class="file-select" aria-pressed="false">style.css</button>
+                <button class="download-btn" title="CSSを保存" aria-label="CSSを保存"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
             </div>
             <div class="file-tab" id="tab-js">
-                <button class="file-select" onclick="switchFile('js')" aria-pressed="false">script.js</button>
-                <button class="download-btn" onclick="downloadFile(event, 'js')" title="JSを保存" aria-label="JSを保存"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
+                <button class="file-select" aria-pressed="false">script.js</button>
+                <button class="download-btn" title="JSを保存" aria-label="JSを保存"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
             </div>
         </div>
 

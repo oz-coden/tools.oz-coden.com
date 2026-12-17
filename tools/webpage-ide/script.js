@@ -29,10 +29,20 @@ function saveCode(type) {
     catch (_) { unsavedFiles.add(type); }
     showSaveStatus();
 }
+// A fresh sandbox gets one snapshot over its own private port, never via a URL.
+let pendingRun = null;
+window.addEventListener('message', event => {
+    if (!pendingRun || event.source !== frame.contentWindow || event.origin !== 'null' ||
+        event.data !== pendingRun.id || !event.ports[0]) return;
+    event.ports[0].postMessage(pendingRun.source);
+    event.ports[0].close();
+    pendingRun = null;
+});
 function stopPreview() {
     clearTimeout(previewTimer);
     automatic.checked = false;
-    frame.srcdoc = '';
+    pendingRun = null;
+    frame.removeAttribute('src');
     frame.hidden = true;
     paused.hidden = false;
     previewStatus.textContent = 'プレビューは停止中です。保存済みコードも起動時には実行しません。';
@@ -40,8 +50,9 @@ function stopPreview() {
 function updatePreview() {
     clearTimeout(previewTimer);
     if (!editor) return;
-    const source = codes();
-    frame.srcdoc = buildPreview(source.html, source.css, source.js);
+    const id = crypto.randomUUID();
+    pendingRun = { id, source: codes() };
+    frame.src = 'runner.html?run=' + id;
     frame.hidden = false;
     paused.hidden = true;
     previewStatus.textContent = automatic.checked ? '編集後にプレビューを自動実行します。' : '現在のコードを実行しました。編集後は再実行してください。';
@@ -59,7 +70,7 @@ function editorLoadFailed() {
 }
 function initializeEditor() {
     if (typeof require !== 'function' || typeof require.config !== 'function') { editorLoadFailed(); return; }
-    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
+    require.config({ paths: { vs: 'vendor/monaco/vs' } });
     require(['vs/editor/editor.main'], function (monaco) {
         monacoApi = monaco;
         monaco.editor.defineTheme('oz-light', {
@@ -84,7 +95,7 @@ function initializeEditor() {
     }, editorLoadFailed);
 }
 const loader = document.createElement('script');
-loader.src = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js';
+loader.src = 'vendor/monaco/vs/loader.js';
 loader.addEventListener('load', initializeEditor);
 loader.addEventListener('error', editorLoadFailed);
 document.head.append(loader);
@@ -101,6 +112,11 @@ window.switchFile = function (type) {
     editor.focus();
 };
 window.downloadFile = function (event, type) { event.stopPropagation(); IdeFiles.save(type, codes()); };
+for (const type of Object.keys(IdeFiles.names)) {
+    const tab = document.getElementById('tab-' + type);
+    tab.querySelector('.file-select').addEventListener('click', () => switchFile(type));
+    tab.querySelector('.download-btn').addEventListener('click', event => downloadFile(event, type));
+}
 document.getElementById('save-all').addEventListener('click', () => {
     try { IdeFiles.saveAll(codes()); }
     catch (_) { document.getElementById('saveStatus').textContent = 'ZIPを保存できませんでした。各ファイルを個別に保存してください。'; }

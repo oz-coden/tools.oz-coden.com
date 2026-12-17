@@ -6,7 +6,6 @@ const { chromium } = require('playwright');
 const { unzipSync, strFromU8 } = require('fflate');
 
 const root = path.resolve(__dirname, '../../_site');
-const monacoRoot = path.dirname(require.resolve('monaco-editor/package.json'));
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 const server = createServer(async (req, res) => {
     let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -29,12 +28,7 @@ const server = createServer(async (req, res) => {
     async function setup(blockStorage = false, blockLoader = false, runPreview = true) {
         const context = await browser.newContext();
         const page = await context.newPage();
-        await page.route('https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/**', async route => {
-            if (blockLoader) { await route.abort(); return; }
-            const suffix = new URL(route.request().url()).pathname.split('/0.45.0/')[1];
-            const file = path.join(monacoRoot, suffix.replace('loader.min.js', 'loader.js'));
-            await route.fulfill({ body: await readFile(file), contentType: types[path.extname(file)] || 'application/octet-stream' });
-        });
+        if (blockLoader) await page.route('**/vendor/monaco/vs/loader.js*', route => route.abort());
         if (blockStorage) await page.addInitScript(() => {
             Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError'); };
             Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'QuotaExceededError'); };
@@ -80,6 +74,21 @@ const server = createServer(async (req, res) => {
             await preview.getByText('{"parent":true,"storage":true,"navigation":true,"popup":true}', { exact: true }).waitFor();
             assert.equal(await page.locator('body').getAttribute('data-compromised'), null);
             assert.equal(new URL(page.url()).pathname, '/webpage-ide/');
+        });
+        await check('remote resources require a preview run and stay inside the sandbox', async () => {
+            await page.locator('#stop-preview').click();
+            const resources = [];
+            await page.route('https://assets.invalid/**', async route => {
+                resources.push(route.request().frame().parentFrame() === page.mainFrame());
+                await route.fulfill({contentType:'text/javascript',body:"document.body.dataset.loaded='yes'"});
+            });
+            await page.evaluate(() => models.html.setValue('<body><script src="https://assets.invalid/demo.js"></script>'));
+            assert.deepEqual(resources, []);
+            await page.locator('#run-preview').click();
+            await preview.locator('body[data-loaded="yes"]').waitFor();
+            assert.deepEqual(resources,[true]);
+            assert.equal(await page.locator('body').getAttribute('data-loaded'),null);
+            await page.locator('#stop-preview').click();
         });
         await check('empty drafts survive reload and changes save before preview debounce', async () => {
             await page.evaluate(() => Object.values(models).forEach(model => model.setValue('')));
@@ -145,7 +154,7 @@ const server = createServer(async (req, res) => {
             assert.match(await page.getByRole('status').innerText(), /自動保存済/);
             await context.close();
         });
-        await check('missing CDN loader produces a useful error', async () => {
+        await check('missing local loader produces a useful error', async () => {
             const { context, page } = await setup(false, true);
             await page.getByRole('status').filter({ hasText: 'エディタを読み込めません' }).waitFor();
             await context.close();
@@ -188,7 +197,7 @@ const server = createServer(async (req, res) => {
             assert.equal(await page.evaluate(() => models.html.getValue() === IdeFiles.defaults.html), true);
             await context.close();
         });
-        await check('recovery works without CDN, exports inert drafts and resets only IDE keys', async () => {
+        await check('recovery works without Monaco, exports inert drafts and resets only IDE keys', async () => {
             const { context, page } = await setup(false, true);
             await page.evaluate(() => {
                 localStorage.setItem('web_ide_html', '<script>while(true){}</script>');

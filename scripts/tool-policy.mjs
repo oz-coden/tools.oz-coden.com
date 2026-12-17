@@ -1,0 +1,83 @@
+// The deployed zone uses automatic injection. No analytics tag or token in this build.
+const beacon = 'https://static.cloudflareinsights.com/beacon.min.js'
+const endpoint = 'https://tools.oz-coden.com/cdn-cgi/rum'
+const escape = value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const local = '入力内容はこのブラウザ内で処理します。ツールから外部へ送信したり、下書きとして保存したりしません。'
+const policies = {
+    '2d-code-generator': { library: 'NayukiのQR Code generator', images: 'blob:', note: local },
+    'dummy-text-generator': { note: local },
+    'json-visualizer': { note: local },
+    'minecraft-datapack-to-kubejs': { note: local },
+    'text-analyzer': { note: local },
+    'random-re-visualizer': { worker: true, note: local, library: 'randexp.js' },
+    'nexus-search': {
+        warning: '検索を実行すると、検索語と詳細条件を選択中の検索エンジンに送信します。',
+        note: '履歴・ブックマーク・設定はこのブラウザに保存します。ブックマークを開くと登録先に接続します。'
+    },
+    'markdown-editor': {
+        worker: true, frame: true, styles: true, images: 'https: http:',
+        warning: '外部画像は初期設定でオフです。オンにすると、画像の配信元に画像URLのリクエストが届きます。',
+        note: '本文とファイル名はこのブラウザに自動保存します。変換時に本文を外部へ送信しません。',
+        library: 'Marked・DOMPurify'
+    },
+    'webpage-ide': {
+        worker: true, frame: true, styles: true,
+        warning: 'プレビュー中はコードの指定先に通信できます。自動実行中も同様です。',
+        note: '編集中のコードはこのブラウザに自動保存します。実行したコードは入力内容を外部へ送信できるため、信頼できるコードだけを実行してください。',
+        library: 'Monaco Editor'
+    },
+    recovery: { note: 'このブラウザの下書きを読み出します。コードを実行したり外部に送信したりしません。' }
+}
+
+export function securityMeta(policy={}) {
+    const rules = [
+        "default-src 'none'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",
+        "script-src 'self' "+beacon+" "+beacon+"/", "script-src-attr 'none'", 'connect-src '+endpoint+' '+endpoint+'/',
+        "font-src 'self' data:", "img-src 'self' data:"+(policy.images?' '+policy.images:''),
+        "style-src 'self'"+(policy.styles?" 'unsafe-inline'":''),
+        'worker-src '+(policy.worker?"'self'":"'none'"),
+        'frame-src '+(policy.frame?"'self'":"'none'")
+    ]
+    return `<meta http-equiv="Content-Security-Policy" content="${rules.join('; ')}">
+    <meta name="referrer" content="no-referrer">`
+}
+
+export function toolPage(html, tool, recovery) {
+    const id = recovery ? 'recovery' : tool.slug
+    const title=escape(recovery?'保存内容の復旧':tool.title)
+    const description=escape(recovery?'プレビューやMonacoを起動せず、このブラウザに保存された3ファイルを取り出します。':tool.description)
+    const heading=id==='webpage-ide' ? `<h1>${title}</h1>` :
+        `<div class="ui-heading"><p class="ui-eyebrow">${escape(recovery?'Web IDE':tool.category)}</p>
+            <h1>${title}</h1><p class="ui-description">${description}</p></div>`
+    for (const slot of ['TOOL_HEAD','TOOL_HEADING','SITE_HEADER']) {
+        if(html.split('<!-- '+slot+' -->').length!==2) throw Error('Expected one '+slot+' in '+id)
+    }
+    const policy = policies[id]
+    if (!policy?.note) throw Error('Missing data handling policy: '+id)
+    if (/http-equiv=["']Content-Security-Policy|\son\w+\s*=|<script(?![^>]*\bsrc=)/i.test(html))
+        throw Error('Use shared CSP and external script files: '+id)
+    const head = `<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="${description}">
+    <title>${title} | oz-coden tools</title>
+    ${securityMeta(policy)}
+    <script src="vendor/ui/ui.js"></script>
+    <link rel="stylesheet" href="vendor/ui/ui.css">
+    <link rel="stylesheet" href="vendor/ui/notice.css">
+    <link rel="stylesheet" href="${recovery?'recovery':'style'}.css">`
+    const disclosure = `<details class="tool-data">
+        <summary>入力データと外部通信</summary>
+        <p>${policy.note}</p>
+        ${policy.warning?`<p>${policy.warning}</p>`:''}
+        ${policy.library?`<p>${policy.library} はこのサイトから読み込みます。</p>`:''}
+        <p>表示テーマはこのブラウザに保存します。利用状況の把握に <a href="https://www.cloudflare.com/web-analytics/" target="_blank" rel="noopener noreferrer">Cloudflare Web Analytics</a> を使う場合、ページのパスや読み込み時間などをCloudflareに送信します。ツールの入力内容を解析用に送ることはありません。</p>
+    </details>`
+    if (Boolean(policy.warning)!==html.includes('<!-- DATA_WARNING -->')) throw Error('Check warning placement: '+id)
+    return html.replace('<!-- TOOL_HEAD -->',head)
+        .replace('<!-- TOOL_HEADING -->',heading)
+        .replace('<!-- DATA_WARNING -->',policy.warning||'')
+        .replace('</main>',disclosure+'\n    </main>')
+}

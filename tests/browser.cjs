@@ -6,7 +6,6 @@ const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const catalog = require('../catalog.json');
 const root = path.resolve(__dirname, '../_site');
-const monacoRoot = path.dirname(require.resolve('monaco-editor/package.json'));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = createServer(async (req, res) => {
     let file = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -25,15 +24,49 @@ const server = createServer(async (req, res) => {
     try {
         browser = await chromium.launch(process.env.BROWSER_EXECUTABLE_PATH ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH, args: ['--no-sandbox', '--disable-dev-shm-usage'] } : {});
         const context = await browser.newContext();
-        await context.route('https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/**', async route => {
-            const suffix = new URL(route.request().url()).pathname.split('/0.45.0/')[1].replace('loader.min.js', 'loader.js');
-            const file = path.join(monacoRoot, suffix);
-            await route.fulfill({ body: await readFile(file), contentType: types[path.extname(file)] || 'application/octet-stream' });
-        });
+
         const page = await context.newPage();
         page.setDefaultTimeout(15000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
+        await check('all tools share disclosure and isolate analytics from ordinary network requests', async () => {
+            const probe = await context.newPage();
+            const requests = [];
+            const unexpected = [];
+            await probe.route('**/*', async route => {
+                const url = new URL(route.request().url());
+                if (url.origin === base) return route.continue();
+                requests.push(url.href);
+                if (url.href === 'https://static.cloudflareinsights.com/beacon.min.js') {
+                    return route.fulfill({contentType:'application/javascript',body:'window.testBeacon=true;'});
+                }
+                return route.fulfill({headers:{'access-control-allow-origin':'*'},body:'ok'});
+            });
+            probe.on('console', msg => {
+                if (/content security policy/i.test(msg.text()) && !msg.text().includes('blocked.invalid')) unexpected.push(msg.text());
+            });
+            for (const tool of [...catalog.tools, {slug:'webpage-ide/recovery.html'}]) {
+                requests.length=0;
+                await probe.goto(base+'/'+tool.slug+(tool.title?'/':''));
+                if (tool.slug==='webpage-ide') await probe.locator('#run-preview:enabled').waitFor();
+                if (tool.title) assert.equal(await probe.locator('h1').innerText(),tool.title);
+                assert.equal(await probe.locator('meta[http-equiv="Content-Security-Policy"]').count(),1);
+                assert.equal(await probe.locator('[onclick]').count(),0);
+                await probe.locator('.tool-data summary').click();
+                assert.match(await probe.locator('.tool-data').innerText(),/Cloudflare Web Analytics/);
+                assert.deepEqual(requests,[],tool.slug);
+                await probe.addScriptTag({url:'https://static.cloudflareinsights.com/beacon.min.js'});
+                const result=await probe.evaluate(async()=>{
+                    const allowed=await fetch('https://tools.oz-coden.com/cdn-cgi/rum',{method:'POST'}).then(r=>r.ok);
+                    const blocked=await fetch('https://blocked.invalid/').then(()=>false,()=>true);
+                    return [window.testBeacon,allowed,blocked];
+                });
+                assert.deepEqual(result,[true,true,true]);
+                assert.deepEqual(requests,['https://static.cloudflareinsights.com/beacon.min.js','https://tools.oz-coden.com/cdn-cgi/rum']);
+            }
+            await probe.close();
+            assert.deepEqual(unexpected,[]);
+        });
         await check('shared directory layout and games link across both sites', async () => {
             const { directory, row } = await import('../shared/ui/site.mjs');
             const rows = row({ href:'/github', title:'GitHub', group:'/github', description:'oz-coden', copy:true });

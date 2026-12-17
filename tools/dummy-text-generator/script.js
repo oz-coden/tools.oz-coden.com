@@ -87,3 +87,4 @@ async function copyToClipboard() {
 }
 document.getElementById('generator-form').addEventListener('submit', event => { event.preventDefault(); generateText(); });
 generateText();
+document.getElementById('copyBtn').addEventListener('click', copyToClipboard);

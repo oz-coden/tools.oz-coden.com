@@ -1,23 +1,10 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="文字列を指定した文字数・回数に合わせて生成します。">
-    <title>ダミーテキストジェネレーター | oz-coden tools</title>
-    <script src="vendor/ui/ui.js"></script>
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
+<!-- TOOL_HEAD -->
     <script src="script.js" defer></script>
 </head>
 <body>
     <!-- SITE_HEADER -->
     <main class="ui-main">
-        <div class="ui-heading">
-            <p class="ui-eyebrow">テキスト</p>
-            <h1>ダミーテキストジェネレーター</h1>
-            <p class="ui-description">文字列を指定した文字数・回数に合わせて生成します。</p>
-        </div>
+        <!-- TOOL_HEADING -->
         <form id="generator-form" class="ui-panel ui-stack" aria-label="テキスト生成" novalidate>
             <div class="ui-row">
                 <div><label for="textSource">使用する文字列</label><select id="textSource">
@@ -39,7 +26,7 @@
             <p id="tool-status" class="ui-status" role="status"></p>
         </form>
         <section class="ui-panel">
-            <div class="ui-between"><label for="outputText">生成結果</label><button class="btn-copy" onclick="copyToClipboard()" id="copyBtn">クリップボードにコピー</button></div>
+            <div class="ui-between"><label for="outputText">生成結果</label><button class="btn-copy" id="copyBtn">クリップボードにコピー</button></div>
             <textarea id="outputText" readonly placeholder="生成したテキストが表示されます"></textarea>
             <p class="ui-note">日本語プリセットは作品の冒頭です。最大100万文字。文字数はUnicodeコードポイントで数えます。</p>
         </section>

@@ -1,0 +1,7 @@
+.tool-data { margin: 24px 0 0; border-top: 1px solid var(--rule); color: var(--sub); font-size: .875rem; line-height: 1.7; overflow-wrap: anywhere; }
+.tool-data summary { padding: 12px 0; color: var(--fg); font: inherit; cursor: pointer; }
+.tool-data p { margin: 0 0 10px; max-width: 72ch; }
+.tool-data a { color: var(--blue); text-decoration: underline; }
+.ide-main .tool-data { flex: none; margin: 0; padding: 0 16px; max-height: 30dvh; overflow: auto; }
+.ide-main .tool-data summary { padding: 7px 0; }
+@media print { .tool-data { display: none; } }

@@ -1,23 +1,10 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="正規表現に一致するサンプル文字列をランダムに生成します。">
-    <title>Random RE Visualizer | oz-coden tools</title>
-    <script src="vendor/ui/ui.js"></script>
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
+<!-- TOOL_HEAD -->
     <script src="script.js" defer></script>
 </head>
 <body>
     <!-- SITE_HEADER -->
     <main class="ui-main">
-        <div class="ui-heading">
-            <p class="ui-eyebrow">開発</p>
-            <h1>Random RE Visualizer</h1>
-            <p class="ui-description">正規表現に一致するサンプル文字列をランダムに生成します。</p>
-        </div>
+        <!-- TOOL_HEADING -->
         <section class="ui-panel">
             <label for="regex-pattern">正規表現パターン</label>
             <div class="regex-inputs"><span aria-hidden="true">/</span><input type="text" id="regex-pattern" value="^[a-zA-Z0-9]{5,10}$" spellcheck="false" maxlength="2048"><span aria-hidden="true">/</span><label class="flags-label">フラグ<input type="text" id="regex-flags" value="g" spellcheck="false" maxlength="8"></label></div>

@@ -175,7 +175,7 @@ function decode(image) {
         await check('generation and export make no network requests or persistent copies of input', async () => {
             assert.deepEqual(external, []);
             assert.ok(network.every(req => req.method === 'GET'));
-            assert.deepEqual(network.map(req => new URL(req.url).pathname).filter(url => !['/', '/index.html', '/style.css', '/script.js', '/vendor/ui/ui.css', '/vendor/ui/ui.js', '/vendor/qrcodegen/qrcodegen.js'].includes(url)), []);
+            assert.deepEqual(network.map(req => new URL(req.url).pathname).filter(url => !['/', '/index.html', '/style.css', '/script.js', '/vendor/ui/ui.css', '/vendor/ui/notice.css', '/vendor/ui/ui.js', '/vendor/qrcodegen/qrcodegen.js'].includes(url)), []);
             const stored = await page.evaluate(() => Object.entries(localStorage));
             assert.ok(stored.every(([key]) => key === 'oz-theme'));
             await page.reload();

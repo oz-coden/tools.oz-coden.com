@@ -1,22 +1,11 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; font-src 'self'">
-    <meta name="description" content="データパックのレシピJSONをKubeJSスクリプトに変換。複数ファイル・フォルダー入力、個別・一括保存に対応し、入力は外部送信しません。">
-    <title>Datapack → KubeJS | oz-coden tools</title>
-    <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
-    <script src="vendor/ui/ui.js"></script>
+<!-- TOOL_HEAD -->
     <script src="converter.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
     <!-- SITE_HEADER -->
     <main class="ui-main ui-wide">
-        <div class="ui-heading"><p class="ui-eyebrow">開発</p><h1>レシピJSON → KubeJS</h1><p class="ui-description">データパックのレシピを、編集できるKubeJSスクリプトに。</p></div>
+        <!-- TOOL_HEADING -->
         <div class="workspace">
             <div class="ui-stack">
                 <section class="ui-panel" aria-labelledby="import-heading">
@@ -55,7 +44,6 @@
             </section>
         </div>
         <section class="files-section" aria-labelledby="files-heading"><div class="ui-between"><h2 id="files-heading">ファイルごとの結果</h2><span id="source-count" class="ui-note">0ファイル</span></div><p class="ui-note">元のレシピIDは、出力アイテムのIDとは異なります。IDや設定を変更した場合は再変換してください。</p><div id="file-list" class="ui-stack"></div></section>
-        <p class="ui-footer">読み込み・変換・保存はブラウザ内で行います。入力したJSONを外部に送信したり、ブラウザの保存領域に保存したりしません。</p>
         <noscript><p class="ui-error">変換にはJavaScriptを有効にしてください。</p></noscript>
     </main>
 </body>

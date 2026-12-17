@@ -110,3 +110,5 @@ jsonInput.addEventListener('drop', event => readFile(event.dataTransfer.files[0]
 document.getElementById('jsonFile').addEventListener('change', event => readFile(event.target.files[0]));
 jsonInput.addEventListener('input', cancelRead);
 parseAndVisualize();
+document.getElementById('parse-json').addEventListener('click', parseAndVisualize);
+document.getElementById('reset-json').addEventListener('click', resetAll);

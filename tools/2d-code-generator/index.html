@@ -1,26 +1,11 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; font-src 'self'">
-    <meta name="description" content="文字列やURLからブラウザ内で二次元コードを生成。PNG・SVG保存と印刷に対応し、入力内容は外部送信しません。">
-    <title>二次元コードジェネレーター | oz-coden tools</title>
-    <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="style.css">
-    <script src="vendor/ui/ui.js"></script>
+<!-- TOOL_HEAD -->
     <script src="vendor/qrcodegen/qrcodegen.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
     <!-- SITE_HEADER -->
     <main class="ui-main">
-        <div class="ui-heading">
-            <p class="ui-eyebrow">画像</p>
-            <h1>二次元コードジェネレーター</h1>
-            <p class="ui-description">テキストやURLを、保存・印刷できる二次元コードに。</p>
-        </div>
+        <!-- TOOL_HEADING -->
         <div class="qr-workspace">
             <section class="ui-panel input-panel" aria-labelledby="input-heading">
                 <h2 id="input-heading">内容を入力</h2>
@@ -55,7 +40,7 @@
                 <p class="ui-note result-note">余白付きの白黒画像で保存します。印刷は白黒の二次元コードのみです。利用前に読み取りを確認してください。</p>
             </section>
         </div>
-        <p id="privacy-note" class="ui-footer">生成処理はブラウザ内で完結します。入力内容を外部に送信・保存しません。二次元コードを読み取ると内容が分かるため、画像の共有先には注意してください。</p>
+        <p id="privacy-note" class="ui-footer">二次元コードを読み取ると内容が分かるため、画像の共有先には注意してください。</p>
         <noscript><p class="ui-error">二次元コードを生成するには、ブラウザのJavaScriptを有効にしてください。</p></noscript>
     </main>
 </body>

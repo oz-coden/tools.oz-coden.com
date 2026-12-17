@@ -15,7 +15,7 @@ export function header({site, source, home, lang="ja"}) {
   const nav = (id, href, name) =>
     `<a href="${esc(href)}"${site === id ? ' aria-current="true"' : ''}>${name}</a>`
   return `<header class="ui-header">
-    <a class="ui-brand" href="${esc(home)}" aria-label="oz-coden${site==='home'?'':tools?' Tools':site==='play'?' Play':' Links'}">
+    <a class="ui-brand" href="https://oz-coden.com/" aria-label="${en?'oz-coden home':'oz-coden トップへ'}" title="${en?'oz-coden home':'oz-coden トップへ'}">
       <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">
         ${monogram()}
       </svg><span>oz-coden</span>
@@ -23,6 +23,7 @@ export function header({site, source, home, lang="ja"}) {
     <nav class="ui-nav" aria-label="${en?'Site navigation':'共通ナビゲーション'}">
       ${nav('tools',tools?home:'https://tools.oz-coden.com/',en?'Tools':'ツール一覧')}
       ${nav('link',site==='link'?home:'https://link.oz-coden.com/',en?'Links':'リンク集')}
+      ${nav('play',site==='play'?home:'https://play.oz-coden.com/','Play')}
       <a href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="${site==='home'?(en?'GitHub profile':'GitHub プロフィール'):(en?'Source on GitHub':'GitHub でソースコードを開く')}">GitHub</a>
       <label class="ui-theme" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>

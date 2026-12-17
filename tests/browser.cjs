@@ -375,6 +375,8 @@ const server = createServer(async (req, res) => {
             for (const tool of catalog.tools) {
                 await page.goto(base + '/' + tool.slug + '/');
                 const nav = page.getByRole('navigation', {name:'共通ナビゲーション'});
+                assert.equal(await page.locator('.ui-brand').getAttribute('href'),'https://oz-coden.com/');
+                assert.equal(await nav.getByText('Play',{exact:true}).getAttribute('href'),'https://play.oz-coden.com/');
                 assert.equal(await nav.getByText('ツール一覧').evaluate(a => a.href), base + '/');
                 assert.equal(await nav.getByText('GitHub').evaluate(a => a.href),
                     'https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/' + tool.slug);

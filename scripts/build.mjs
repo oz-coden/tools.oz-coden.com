@@ -82,13 +82,6 @@ await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
 await ui(output);
-// Preserve bookmarks to the former games directory, including deep links.
-await writeFile(join(output,'_redirects'), [
-    '/errors https://play.oz-coden.com/errors/ 308',
-    '/errors/ https://play.oz-coden.com/errors/ 308',
-    '/errors/* https://play.oz-coden.com/errors/:splat 308',
-    ''
-].join('\n'));
 // Version local HTML asset references so cached code cannot be paired with a new page.
 async function versionAssets(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -114,6 +107,4 @@ await versionAssets(output);
 await writeFile(join(output,'_headers'),'/webpage-ide/runner*\n  Cache-Control: public, no-transform, max-age=0, must-revalidate\n  Referrer-Policy: no-referrer\n');
 await writeFile(join(output, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
 await writeFile(join(output, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
-await writeFile(join(output, '.nojekyll'), '');
-if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, 'changed=true\n', { flag: 'a' });
 console.log(`Prepared ${catalog.tools.length} static tools in ${output}`);

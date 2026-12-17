@@ -71,5 +71,3 @@ Workers Builds で oz-coden-tools をリポジトリ直下に接続します。�
 ## ゲームと小ネタ
 
 ゲーム本体と図鑑は [Play](https://github.com/oz-coden/play.oz-coden.com) で管理します。共通フッターは [エラー図鑑](https://play.oz-coden.com/errors/) に、404 ページは迷路にリンクします。全画面の Web IDE は編集領域を優先してフッターを省きます。
-
-旧 /errors と /errors/ 以下の URL はビルド時に生成する _redirects で Play に転送します。通常の静的ファイルサーバーでは転送されないため、動作確認にはビルド後に Wrangler のローカル配信を使います。

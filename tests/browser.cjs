@@ -12,8 +12,11 @@ const server = createServer(async (req, res) => {
     if (file.endsWith('/')) file += 'index.html';
     file = path.resolve(root, '.' + file);
     if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
-    try { res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(await readFile(file)); }
-    catch (_) { res.writeHead(404).end(); }
+    try { const data = await readFile(file); res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(data); }
+    catch (error) {
+        const missing = ['ENOENT','EISDIR','ENOTDIR'].includes(error.code);
+        res.writeHead(missing ? 404 : 500).end();
+    }
 });
 (async () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -94,13 +97,16 @@ const server = createServer(async (req, res) => {
             await page.unroute(base + '/sample-link');
             await page.setViewportSize({width:1280,height:720});
         });
-        await check('legacy games redirect to Play; Tools keeps its own 404', async () => {
-            const rules = (await readFile(path.join(root,'_redirects'),'utf8')).trim().split('\n');
-            for (const suffix of ['', '/', '/*']) {
-                const target = suffix==='/*' ? '/:splat' : '/';
-                assert(rules.includes('/errors'+suffix+' https://play.oz-coden.com/errors'+target+' 308'));
+        await check('former game paths are missing and the Tools 404 links directly to Play', async () => {
+            const rules = await readFile(path.join(root,'_redirects'),'utf8').catch(error => {
+                if (error.code !== 'ENOENT') throw error;
+                return '';
+            });
+            assert.doesNotMatch(rules, /^\s*\/errors(?:\/|\s|$)/m);
+            for (const pathname of ['/errors', '/errors/', '/errors/404/']) {
+                const response = await context.request.get(base + pathname, { maxRedirects: 0 });
+                assert.equal(response.status(), 404, pathname);
             }
-            await assert.rejects(readFile(path.join(root,'errors/index.html')), {code:'ENOENT'});
             await page.goto(base+'/404.html');
             assert.equal(await page.getByText('迷路で遊ぶ').getAttribute('href'),'https://play.oz-coden.com/errors/404/');
         });

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 oz-coden. All rights reserved. */
 // Static markup shared by the directories, tools and error pages.
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;')

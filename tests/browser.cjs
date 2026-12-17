@@ -59,7 +59,7 @@ const server = siteServer();
             assert.deepEqual(unexpected,[]);
         });
         await check('shared directory layout and games link across both sites', async () => {
-            const { directory, row } = await import('../shared/ui/site.mjs');
+            const { directory, row } = await import('../vendor/ui/site.mjs');
             const rows = row({ href:'/github', title:'GitHub', group:'/github', description:'oz-coden', copy:true });
             const link = directory({site:'link',title:'リンク集',description:'リンク一覧',rows});
             await page.route(base + '/sample-link', r => r.fulfill({ contentType:'text/html', body:link }));
@@ -131,8 +131,8 @@ const server = siteServer();
                 assert.match(html, /script\.js\?v=[a-f0-9]{12}|ui\.js\?v=[a-f0-9]{12}/);
                 for (const file of route ? ['LICENSE'] : ['LICENSE', 'vendor/ui/LICENSE']) {
                     const response = await page.request.get(base + '/' + route + file);
-                    assert.equal(response.status(), 200);
-                    assert.match(await response.text(), /Permission is hereby granted/);
+                    assert.equal(response.status(), route ? 200 : 404);
+                    if (route) assert.match(await response.text(), /The MIT License/);
                 }
             }
         });

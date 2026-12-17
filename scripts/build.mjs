@@ -1,5 +1,5 @@
 import { securityMeta, toolPage } from './tool-policy.mjs';
-import { iconLink, header, directory, row, footer } from '../shared/ui/site.mjs';
+import { iconLink, header, directory, row, footer } from '../vendor/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ const catalog = JSON.parse(await readFile(join(root, 'catalog.json'), 'utf8'));
 const output = join(root, '_site');
 const revision = process.env.GITHUB_SHA || process.env.WORKERS_CI_COMMIT_SHA || 'local';
 const info = { publisher: revision, tools: catalog.tools.map(tool => tool.slug) };
-const uiDirectory = join(root, 'shared', 'ui');
+const uiDirectory = join(root, 'vendor', 'ui');
 const names = new Set();
 for (const { slug } of catalog.tools) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || names.has(slug) || slug === 'vendor')
@@ -21,12 +21,17 @@ await rm(output, {recursive: true, force: true});
 await mkdir(output, {recursive: true});
 async function copySharedUI() {
     await mkdir(join(output, 'vendor', 'ui'), { recursive: true });
+    const manifest = JSON.parse(await readFile(join(root, 'shared-ui.json'), 'utf8'));
+    for (const name of ['site.mjs', 'ui.css', 'ui.js']) {
+        const hash = createHash('sha256').update(await readFile(join(uiDirectory, name))).digest('hex');
+        if (hash !== manifest.hashes[name]) throw new Error('Unexpected UI change: ' + name);
+    }
     const files = {};
-    for (const name of ['ui.css', 'ui.js', 'LICENSE']) {
+    for (const name of ['ui.css', 'ui.js']) {
         await cp(join(uiDirectory, name), join(output, 'vendor', 'ui', name));
         files[name] = createHash('sha256').update(await readFile(join(output, 'vendor', 'ui', name))).digest('hex');
     }
-    await writeFile(join(output, 'shared-ui.json'), JSON.stringify({ repository: 'oz-coden/tools.oz-coden.com', directory: 'shared/ui', commit: revision, files }, null, 2) + '\n');
+    await writeFile(join(output, 'shared-ui.json'), JSON.stringify({ source: manifest.source, files }, null, 2) + '\n');
 }
 const excluded = new Set(['node_modules', 'tests', 'scripts', 'package.json', 'package-lock.json', 'README.md', 'CNAME']);
 async function copyPublic(from, to) {
@@ -78,7 +83,6 @@ const catalogPage = options => directory(options).replace('<head>', '<head>\n  '
 await writeFile(join(output,'index.html'),catalogPage(page));
 await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
-await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
 await copySharedUI();
 await cp(join(root, 'scripts/notice.css'), join(output, 'vendor/ui/notice.css'));
 // Version local HTML asset references so cached code cannot be paired with a new page.

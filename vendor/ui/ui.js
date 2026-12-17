@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 oz-coden. All rights reserved. */
 (function () {
     'use strict';
     const key = 'oz-theme';

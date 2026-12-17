@@ -31,7 +31,7 @@ python3 -m http.server 8000 --directory _site
 
 最後のコマンドはローカルで閲覧する場合の例です。Python 3 が必要です。通常の編集時は npm run build で再生成し、http://localhost:8000/ を開きます。Monaco Editor は npm ci で取得し、ビルド時にライセンスとともに配信先へコピーします。
 
-- tools/ 以下に各ツールの公開対象を置きます。共通 UI は shared/ui/ のみで編集し、ビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
+- tools/ 以下に各ツールの公開対象を置きます。共通 UI は vendor/ui/ からビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
 - 新規追加時は catalog.json に一意の slug、title、category、description を登録し、tools/{slug}/ に index.html と LICENSE を含めます。専用テストは tests/{slug}/ に置きます。
 - npm run check は静的サイト生成、専用テスト、一覧とツールを横断するブラウザテストを実行します。テスト結果は test-results/ に出力します。
 - npm run vendor は Markdown 用の marked と DOMPurify をロック済みパッケージから更新します。ライセンスも確認してください。
@@ -54,7 +54,7 @@ Web IDE の下書きは [復旧ページ](https://tools.oz-coden.com/webpage-ide
 
 ## ライセンス
 
-[MIT](LICENSE)。各ツールと共通 UI の LICENSE、第三者ライブラリのライセンス・通知は配布物にも同梱します。
+MIT ライセンスの適用範囲は `tools/{slug}/` にある各ツールの自作部分です。各ディレクトリの LICENSE を参照してください。一覧、共通 UI、ビルド処理など、リポジトリ全体に対する再利用ライセンスは付与していません。各ツールの LICENSE と第三者ライブラリのライセンス・通知は配布物に同梱します。
 
 ## Cloudflare Workers Static Assets
 
@@ -64,9 +64,9 @@ Workers Builds で oz-coden-tools をリポジトリ直下に接続します。�
 
 ## 共通デザイン
 
-[shared/ui](shared/ui) が Tools と [Link](https://github.com/oz-coden/link.oz-coden.com) の UI の正本です。site.mjs でヘッダー、ページ見出し、一覧行、フッター、404 ページを生成します。各ツールでは body 直下に `<!-- SITE_HEADER -->` を一つ置きます。各サイトの本文、検索、転送定義は利用側で管理します。
+共通 UI の正本は oz-coden.com の `shared/ui/` です。site.mjs でヘッダー、ページ見出し、一覧行、フッター、404 ページを生成します。各ツールでは body 直下に `<!-- SITE_HEADER -->` を一つ置きます。各サイトの本文、検索、転送定義は利用側で管理します。
 
-共通部分を変更したら、Link、Play、メインサイトの各チェックアウトで `npm run sync:ui -- ../tools.oz-coden.com` と `npm run build` を実行し、配布用コピーと shared-ui.json も更新します。サイト間の実行時通信は不要です。
+管理者は `npm run sync:ui -- ../oz-coden.com` で vendor/ui と shared-ui.json を更新し、`npm run check` を実行します。通常のビルドにはこのリポジトリだけで十分です。
 
 ## ゲームと小ネタ
 

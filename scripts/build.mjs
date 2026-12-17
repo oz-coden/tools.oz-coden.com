@@ -1,5 +1,4 @@
 import { securityMeta, toolPage } from './tool-policy.mjs';
-import { buildGames } from '../errors/build.mjs';
 import { iconLink, header, directory, row, footer } from '../shared/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
@@ -83,7 +82,13 @@ await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
 await ui(output);
-await buildGames(output);
+// Preserve bookmarks to the former games directory, including deep links.
+await writeFile(join(output,'_redirects'), [
+    '/errors https://play.oz-coden.com/errors/ 308',
+    '/errors/ https://play.oz-coden.com/errors/ 308',
+    '/errors/* https://play.oz-coden.com/errors/:splat 308',
+    ''
+].join('\n'));
 // Version local HTML asset references so cached code cannot be paired with a new page.
 async function versionAssets(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {

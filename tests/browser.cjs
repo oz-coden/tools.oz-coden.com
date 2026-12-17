@@ -87,134 +87,22 @@ const server = createServer(async (req, res) => {
                     const hub = page.locator('.ui-site-footer a');
                     assert.equal(await hub.count(),1);
                     assert.equal(await hub.innerText(),'ゲームと小ネタ');
-                    assert.equal(new URL(await hub.getAttribute('href'),base).pathname,'/errors/');
+                    assert.equal(await hub.getAttribute('href'),'https://play.oz-coden.com/errors/');
                     assert.equal(await page.locator('#ice, #freezer').count(),0);
                 }
             }
             await page.unroute(base + '/sample-link');
             await page.setViewportSize({width:1280,height:720});
         });
-        await check('every game is reachable, solvable and replayable on a narrow screen', async () => {
-            const toy = await browser.newPage();
-            toy.on('pageerror', error=>errors.push(error.message));
-            toy.setDefaultTimeout(3000);
-            await toy.setViewportSize({width:320,height:780});
-            await toy.clock.install({time:new Date('2026-01-01T00:00:00Z')});
-            await toy.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
-            await toy.goto(base+'/errors/');
-            assert.equal(await toy.locator('script[src*="game.js"]').count(),0);
-            const paths = await toy.locator('main a[href^="/errors/"]').evaluateAll(nodes=>nodes.map(n=>n.pathname));
-            // Solve the generated boards independently of the build-time generator.
-            function solve(layout,id) {
-                const n=Math.sqrt(layout.length), goal=layout.indexOf('G');
-                const size=layout.replaceAll('#','').length;
-                const seen=new Set();
-                function search(p) {
-                    if (p===goal) return id!==410 || seen.size===size-1 ? [] : null;
-                    seen.add(p);
-                    const dirs=[-1,-n,n,1];
-                    for (const [i,d] of dirs.entries()) {
-                        let q=p;
-                        do {
-                            const t=q+d;
-                            if (!layout[t] || layout[t]==='#' || Math.abs(t%n-q%n)>1) break;
-                            q=t;
-                        } while(id===483);
-                        if (seen.has(q)) continue;
-                        const rest=search(q);
-                        if (rest) return [i,...rest];
-                    }
-                    if (id===410) seen.delete(p);
-                    return null;
-                }
-                return search(0);
+        await check('legacy games redirect to Play; Tools keeps its own 404', async () => {
+            const rules = (await readFile(path.join(root,'_redirects'),'utf8')).trim().split('\n');
+            for (const suffix of ['', '/', '/*']) {
+                const target = suffix==='/*' ? '/:splat' : '/';
+                assert(rules.includes('/errors'+suffix+' https://play.oz-coden.com/errors'+target+' 308'));
             }
-            const solutions = {
-                400:[],403:[],404:[],
-                410:[],418:[3,5,1,5,3,5],
-                429:[],483:[],500:[0,4,7],503:[],504:[]
-            };
-            assert.deepEqual(paths,Object.keys(solutions).map(k=>'/errors/'+k+'/'));
-            for (const path of paths) {
-                await toy.goto(base+path);
-                const id=Number(path.split('/')[2]);
-                const buttons=toy.locator(id===500?'#board button':'#controls button');
-                const won=toy.locator('#message[data-win]');
-                const press=i=>buttons.nth(i).evaluate(b=>b.click());
-                assert(await toy.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
-                if (id===400) {
-                    for (const letter of 'REQUEST') {
-                        await toy.locator('#controls button:enabled').filter({hasText:letter}).first().evaluate(b=>b.click());
-                    }
-                }
-                if ([404,410,483].includes(id)) {
-                    const maps=JSON.parse(await toy.locator('#levels').textContent());
-                    assert.equal(new Set(maps).size,128);
-                    for(const map of maps) {
-                        assert(map.includes('#'));
-                        assert(solve(map,id),map);
-                    }
-                    const current=()=>toy.locator('#board span').evaluateAll(cells=>cells.map(c=>
-                        c.classList.contains('wall')?'#':c.classList.contains('exit')?'G':'.').join(''));
-                    const initial=await current();
-                    await toy.locator('#another').evaluate(b=>b.click());
-                    const map=await current();
-                    assert.notEqual(map,initial);
-                    await press(3);
-                    await toy.locator('#reset').evaluate(b=>b.click());
-                    assert.equal(await current(),map);
-                    solutions[id]=solve(map,id);
-                }
-                for (const i of solutions[id]) await press(i);
-                if (id===403) {
-                    for(let i=0;i<5 && !await won.count();i++){
-                        const [lo,hi]=(await toy.locator('#board').textContent()).match(/\d+/g).map(Number);
-                        await toy.locator('#controls input').fill(String(Math.floor((lo+hi)/2)));
-                        await toy.locator('#controls input').press('Enter');
-                    }
-                }
-                if(id===429 || id===504){
-                    await press(0);
-                    if(id===504) {
-                        await toy.clock.runFor(1500);
-                        assert.match(await toy.locator('#board').innerText(),/^1\./);
-                    }
-                    for(const delay of id===429?[1200,1200,1200]:[3500]){
-                        await toy.clock.runFor(delay);
-                        await press(0);
-                    }
-                }
-                if(id===503) {
-                    const order=(await toy.locator('#board').innerText()).split(' → ');
-                    await press(0);
-                    for (const label of order) await buttons.filter({hasText:label}).evaluate(b=>b.click());
-                }
-                await toy.keyboard.press('Enter');
-                assert.match(await toy.locator('#message').innerText(),/^クリア！/,path);
-                assert.equal(await won.count(),1,path);
-                await toy.locator('#reset').evaluate(b=>b.click());
-                assert.equal(await won.count(),0);
-                assert(await buttons.first().isEnabled());
-                if(id===403){
-                    await toy.evaluate(()=>{ Math.random=()=>0.99; });
-                    await toy.locator('#reset').evaluate(b=>b.click());
-                    for(let i=1;i<=5;i++){
-                        await toy.locator('#controls input').fill(String(i));
-                        await toy.locator('#controls input').press('Enter');
-                    }
-                    assert.equal(await toy.locator('#message[data-loss]').count(),1);
-                    assert.equal(await toy.locator('#board').innerText(),'鍵の番号 31');
-                }
-                if(id===504){
-                    await press(0);
-                    await toy.clock.runFor(2200);
-                    assert.match(await toy.locator('#board').innerText(),/^[?]/);
-                    await press(0);
-                    await toy.keyboard.press('Enter');
-                    assert.match(await toy.locator('#message[data-loss]').innerText(),/^失敗/);
-                }
-            }
-            await toy.close();
+            await assert.rejects(readFile(path.join(root,'errors/index.html')), {code:'ENOENT'});
+            await page.goto(base+'/404.html');
+            assert.equal(await page.getByText('迷路で遊ぶ').getAttribute('href'),'https://play.oz-coden.com/errors/404/');
         });
         await check('index links to every catalog application', async () => {
             await page.goto(base);

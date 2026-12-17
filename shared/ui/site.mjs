@@ -15,7 +15,7 @@ export function header({site, source, home, lang="ja"}) {
   const nav = (id, href, name) =>
     `<a href="${esc(href)}"${site === id ? ' aria-current="true"' : ''}>${name}</a>`
   return `<header class="ui-header">
-    <a class="ui-brand" href="${esc(home)}" aria-label="oz-coden${site==='home'?'':tools?' Tools':' Links'}">
+    <a class="ui-brand" href="${esc(home)}" aria-label="oz-coden${site==='home'?'':tools?' Tools':site==='play'?' Play':' Links'}">
       <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">
         ${monogram()}
       </svg><span>oz-coden</span>
@@ -48,10 +48,10 @@ export function row({href, title, description, group, color='blue', copy=false})
 }
 
 export function footer(site, current = false, lang = 'ja') {
-  const hub = site === 'tools' ? '/errors/' : 'https://tools.oz-coden.com/errors/'
+  const hub = site === 'play' ? '/errors/' : 'https://play.oz-coden.com/errors/'
   return `<footer class="ui-site-footer"><span>© oz-coden</span>
     ${site==='home'?`<a href="/legal/">${lang==='en'?'Site policy':'このサイトについて'}</a>`:''}
-    <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : lang==='en'?'Games & extras':'ゲームと小ネタ'}</a>
+    <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : site==='play'?'エラー図鑑':lang==='en'?'Games & extras':'ゲームと小ネタ'}</a>
   </footer>`
 }
 
@@ -82,7 +82,7 @@ export function directory({site,title,description,rows,notice='',filters='',scri
       <p class="ui-description">${esc(missing?'URLを確認するか、'+back+'から探してください。':description)}</p>
     </div>
     ${missing ? `<a class="ui-button" href="/">${back}に戻る</a>
-    <p class="ui-note"><a href="${tools?'':'https://tools.oz-coden.com'}/errors/404/">迷路で遊ぶ</a></p>` : `
+    <p class="ui-note"><a href="https://play.oz-coden.com/errors/404/">迷路で遊ぶ</a></p>` : `
     ${filters}
     <div class="ui-list">${rows}</div>
     <p class="ui-note">${esc(notice)}</p>`}

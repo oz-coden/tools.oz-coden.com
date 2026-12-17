@@ -1,23 +1,11 @@
 const assert = require('node:assert/strict');
-const { createServer } = require('node:http');
-const { readFile, mkdir } = require('node:fs/promises');
+const { readFile, mkdir, access } = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const catalog = require('../catalog.json');
-const root = path.resolve(__dirname, '../_site');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
-const server = createServer(async (req, res) => {
-    let file = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (file.endsWith('/')) file += 'index.html';
-    file = path.resolve(root, '.' + file);
-    if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
-    try { const data = await readFile(file); res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(data); }
-    catch (error) {
-        const missing = ['ENOENT','EISDIR','ENOTDIR'].includes(error.code);
-        res.writeHead(missing ? 404 : 500).end();
-    }
-});
+const { siteServer, root } = require('./site-server.cjs');
+const server = siteServer();
 (async () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -110,6 +98,26 @@ const server = createServer(async (req, res) => {
             await page.goto(base+'/404.html');
             assert.equal(await page.getByText('迷路で遊ぶ').getAttribute('href'),'https://play.oz-coden.com/errors/404/');
         });
+        await check('all tools and recovery share one versioned UI directory', async () => {
+            const routes = catalog.tools.map(({slug}) => slug + '/index.html');
+            for (const file of ['ui.js', 'ui.css', 'notice.css']) {
+                const asset = '/vendor/ui/' + file;
+                const hash = createHash('sha256').update(await readFile(path.join(root, asset))).digest('hex').slice(0, 12);
+                for (const route of [...routes, 'webpage-ide/recovery.html', 'index.html', '404.html']) {
+                    if (file === 'notice.css' && !route.includes('/')) continue;
+                    const html = await readFile(path.join(root, route), 'utf8');
+                    const urls = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+                        .map(match => new URL(match[1], base + '/' + route))
+                        .filter(url => url.pathname.endsWith('/' + file));
+                    assert.deepEqual(urls.map(url => url.href), [base + asset + '?v=' + hash], route);
+                }
+            }
+            for (const {slug} of catalog.tools) {
+                for (const entry of ['vendor/ui', 'shared-ui.json']) {
+                    await assert.rejects(access(path.join(root, slug, entry)), {code:'ENOENT'});
+                }
+            }
+        });
         await check('index links to every catalog application', async () => {
             await page.goto(base);
             assert.equal(await page.locator('.tool-card').count(), catalog.tools.length);
@@ -121,7 +129,7 @@ const server = createServer(async (req, res) => {
                     assert.equal(match[2], createHash('sha256').update(content).digest('hex').slice(0, 12));
                 }
                 assert.match(html, /script\.js\?v=[a-f0-9]{12}|ui\.js\?v=[a-f0-9]{12}/);
-                for (const file of ['LICENSE', 'vendor/ui/LICENSE']) {
+                for (const file of route ? ['LICENSE'] : ['LICENSE', 'vendor/ui/LICENSE']) {
                     const response = await page.request.get(base + '/' + route + file);
                     assert.equal(response.status(), 200);
                     assert.match(await response.text(), /Permission is hereby granted/);

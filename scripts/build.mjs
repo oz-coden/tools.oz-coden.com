@@ -19,14 +19,14 @@ for (const { slug } of catalog.tools) {
 }
 await rm(output, {recursive: true, force: true});
 await mkdir(output, {recursive: true});
-async function ui(target) {
-    await mkdir(join(target, 'vendor', 'ui'), { recursive: true });
+async function copySharedUI() {
+    await mkdir(join(output, 'vendor', 'ui'), { recursive: true });
     const files = {};
     for (const name of ['ui.css', 'ui.js', 'LICENSE']) {
-        await cp(join(uiDirectory, name), join(target, 'vendor', 'ui', name));
-        files[name] = createHash('sha256').update(await readFile(join(target, 'vendor', 'ui', name))).digest('hex');
+        await cp(join(uiDirectory, name), join(output, 'vendor', 'ui', name));
+        files[name] = createHash('sha256').update(await readFile(join(output, 'vendor', 'ui', name))).digest('hex');
     }
-    await writeFile(join(target, 'shared-ui.json'), JSON.stringify({ repository: 'oz-coden/tools.oz-coden.com', directory: 'shared/ui', commit: revision, files }, null, 2) + '\n');
+    await writeFile(join(output, 'shared-ui.json'), JSON.stringify({ repository: 'oz-coden/tools.oz-coden.com', directory: 'shared/ui', commit: revision, files }, null, 2) + '\n');
 }
 const excluded = new Set(['node_modules', 'tests', 'scripts', 'package.json', 'package-lock.json', 'README.md', 'CNAME']);
 async function copyPublic(from, to) {
@@ -42,8 +42,6 @@ for (const tool of catalog.tools) {
     const destination = join(output, slug);
     await copyPublic(join(root, 'tools', slug), destination);
     for (const file of ['index.html', 'LICENSE']) await readFile(join(destination, file));
-    await ui(destination);
-    await cp(join(root,'scripts/notice.css'),join(destination,'vendor/ui/notice.css'));
     if (slug==='webpage-ide') {
         const source=join(root,'node_modules/monaco-editor');
         const target=join(destination,'vendor/monaco');
@@ -81,7 +79,8 @@ await writeFile(join(output,'index.html'),catalogPage(page));
 await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await cp(join(root, 'LICENSE'), join(output, 'LICENSE'));
-await ui(output);
+await copySharedUI();
+await cp(join(root, 'scripts/notice.css'), join(output, 'vendor/ui/notice.css'));
 // Version local HTML asset references so cached code cannot be paired with a new page.
 async function versionAssets(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {

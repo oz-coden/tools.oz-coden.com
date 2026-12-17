@@ -1,18 +1,10 @@
 const assert = require('node:assert/strict');
-const { createServer } = require('node:http');
 const { readFile, mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const root = path.resolve(__dirname, '../../_site/markdown-editor');
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const server = createServer(async (req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const file = path.resolve(root, '.' + (pathname.endsWith('/') ? pathname + 'index.html' : pathname));
-    if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
-    try { res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'text/plain' }); res.end(await readFile(file)); }
-    catch (_) { res.writeHead(404).end(); }
-});
+const { siteServer } = require('../site-server.cjs');
+const server = siteServer();
 const key = 'oz_markdown_editor_v1';
 (async () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -32,7 +24,7 @@ const key = 'oz_markdown_editor_v1';
         const frame = page.frameLocator('#preview');
         const ready = () => page.waitForFunction(() => document.getElementById('render-status').textContent === 'プレビューは最新です');
         await check('the sample renders GFM tables, task lists, code and shared UI', async () => {
-            await page.goto(base);
+            await page.goto(base + '/markdown-editor/');
             await ready();
             assert.equal(await frame.locator('table').count(), 1);
             assert.equal(await frame.locator('input[type=checkbox]:disabled').count(), 3);
@@ -169,7 +161,7 @@ const key = 'oz_markdown_editor_v1';
             await editor.fill('# first');
             await page.waitForFunction(() => JSON.parse(localStorage.getItem('oz_markdown_editor_v1'))?.text === '# first');
             const other = await context.newPage();
-            await other.goto(base);
+            await other.goto(base + '/markdown-editor/');
             await other.locator('#markdown-input').fill('# second');
             await other.waitForFunction(() => JSON.parse(localStorage.getItem('oz_markdown_editor_v1'))?.text === '# second');
             await page.getByText('別タブで保存が更新されたため、自動保存を停止中', { exact: true }).waitFor();
@@ -186,7 +178,7 @@ const key = 'oz_markdown_editor_v1';
                 window.Worker = class { constructor() { throw new Error('blocked'); } };
             });
             const fallback = await isolated.newPage();
-            await fallback.goto(base);
+            await fallback.goto(base + '/markdown-editor/');
             await fallback.locator('#markdown-input').fill('# preserved');
             await fallback.getByText('自動保存できません。ファイルに保存してください', { exact: true }).waitFor();
             assert.equal(await fallback.locator('#save-button').isEnabled(), true);

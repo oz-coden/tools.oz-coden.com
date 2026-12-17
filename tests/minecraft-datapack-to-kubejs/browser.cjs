@@ -1,19 +1,10 @@
 const assert = require('node:assert/strict');
-const { createServer } = require('node:http');
-const { readFile, mkdir, mkdtemp, writeFile, rm } = require('node:fs/promises');
+const { mkdir, mkdtemp, writeFile, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const root = path.resolve(__dirname, '../../_site/minecraft-datapack-to-kubejs');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const server = createServer(async (req, res) => {
-    let file = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (file.endsWith('/')) file += 'index.html';
-    file = path.resolve(root, '.' + file);
-    if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
-    try { const body = await readFile(file); res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(body); }
-    catch (_) { res.writeHead(404).end(); }
-});
+const { siteServer } = require('../site-server.cjs');
+const server = siteServer();
 const recipe = { type: 'minecraft:crafting_shapeless', ingredients: [{ item: 'minecraft:oak_log' }], result: { item: 'minecraft:oak_planks', count: 4 } };
 const file = (name, value) => ({ name, mimeType: 'application/json', buffer: Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)) });
 async function downloadText(download) {
@@ -44,7 +35,7 @@ async function downloadText(download) {
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        await page.goto(base);
+        await page.goto(base + '/minecraft-datapack-to-kubejs/');
         await check('batch input keeps successful files and isolates errors without removing output recipes', async () => {
             await page.locator('#file-input').setInputFiles([file('one.json', recipe), file('bad.json', '{'), file('machine.json', { type: 'example:machine', extra: [1, 2, 3] })]);
             await page.waitForFunction(() => document.getElementById('result-count').textContent === '成功 2 / エラー 1');
@@ -139,7 +130,7 @@ async function downloadText(download) {
         await check('conversion never uploads input or stores recipes in localStorage', async () => {
             assert.deepEqual(external, []);
             assert.ok(requests.every(request => request.method === 'GET'));
-            assert.ok(requests.every(request => ['/', '/style.css', '/script.js', '/converter.js', '/vendor/ui/ui.js', '/vendor/ui/ui.css', '/vendor/ui/notice.css'].includes(new URL(request.url).pathname)));
+            assert.ok(requests.every(request => ['/minecraft-datapack-to-kubejs/', '/minecraft-datapack-to-kubejs/style.css', '/minecraft-datapack-to-kubejs/script.js', '/minecraft-datapack-to-kubejs/converter.js', '/vendor/ui/ui.js', '/vendor/ui/ui.css', '/vendor/ui/notice.css'].includes(new URL(request.url).pathname)));
             assert.ok((await page.evaluate(() => Object.keys(localStorage))).every(key => key === 'oz-theme'));
             await page.reload();
             assert.equal(await page.locator('.file-card').count(), 0);

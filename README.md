@@ -31,7 +31,7 @@ python3 -m http.server 8000 --directory _site
 
 最後のコマンドはローカルで閲覧する場合の例です。Python 3 が必要です。通常の編集時は npm run build で再生成し、http://localhost:8000/ を開きます。Monaco Editor は npm ci で取得し、ビルド時にライセンスとともに配信先へコピーします。
 
-- tools/ 以下に各ツールの公開対象を置きます。共通 UI は shared/ui/ のみで編集し、ビルド時に各配布先の vendor/ui/ にコピーします。
+- tools/ 以下に各ツールの公開対象を置きます。共通 UI は shared/ui/ のみで編集し、ビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
 - 新規追加時は catalog.json に一意の slug、title、category、description を登録し、tools/{slug}/ に index.html と LICENSE を含めます。専用テストは tests/{slug}/ に置きます。
 - npm run check は静的サイト生成、専用テスト、一覧とツールを横断するブラウザテストを実行します。テスト結果は test-results/ に出力します。
 - npm run vendor は Markdown 用の marked と DOMPurify をロック済みパッケージから更新します。ライセンスも確認してください。

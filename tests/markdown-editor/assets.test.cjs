@@ -7,11 +7,11 @@ const root = path.resolve(__dirname, '../../_site/markdown-editor');
 
 test('vendored libraries and shared UI match their recorded versions and hashes', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'vendor-manifest.json')));
-    const ui = JSON.parse(fs.readFileSync(path.join(root, 'shared-ui.json')));
+    const ui = JSON.parse(fs.readFileSync(path.join(root, '..', 'shared-ui.json')));
     manifest.ui = ui;
     for (const [name, library] of Object.entries(manifest)) {
         for (const [file, hash] of Object.entries(library.files)) {
-            const body = fs.readFileSync(path.join(root, 'vendor', name, file));
+            const body = fs.readFileSync(path.join(name === 'ui' ? path.dirname(root) : root, 'vendor', name, file));
             assert.equal(createHash('sha256').update(body).digest('hex'), hash, `${name}/${file}`);
         }
     }

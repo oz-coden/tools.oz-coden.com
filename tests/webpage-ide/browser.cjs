@@ -1,23 +1,10 @@
 const assert = require('node:assert/strict');
-const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
-const path = require('node:path');
 const { chromium } = require('playwright');
 const { unzipSync, strFromU8 } = require('fflate');
 
-const root = path.resolve(__dirname, '../../_site');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
-const server = createServer(async (req, res) => {
-    let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (pathname.endsWith('/')) pathname += 'index.html';
-    const file = path.resolve(root, '.' + pathname);
-    if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
-    try {
-        const data = await readFile(file);
-        res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
-        res.end(data);
-    } catch { res.writeHead(404).end(); }
-});
+const { siteServer } = require('../site-server.cjs');
+const server = siteServer();
 
 (async () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -46,7 +33,7 @@ const server = createServer(async (req, res) => {
         const { context, page } = await setup();
         const preview = page.frameLocator('#preview');
         const frame = () => page.frames().find(f => f.parentFrame() === page.mainFrame());
-        await check('Pages root opens the IDE at its public subpath', async () => {
+        await check('Site root opens the IDE at its public subpath', async () => {
             assert.equal(new URL(page.url()).pathname, '/webpage-ide/');
             await preview.getByRole('heading', { name: 'h1要素' }).waitFor();
         });

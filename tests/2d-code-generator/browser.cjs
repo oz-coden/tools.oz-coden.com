@@ -1,20 +1,11 @@
 const assert = require('node:assert/strict');
-const { createServer } = require('node:http');
-const { readFile, mkdir, writeFile } = require('node:fs/promises');
+const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const jsQR = require('jsqr');
 const { PNG } = require('pngjs');
-const root = path.resolve(__dirname, '../../_site/2d-code-generator');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain' };
-const server = createServer(async (req, res) => {
-    let file = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (file.endsWith('/')) file += 'index.html';
-    file = path.resolve(root, '.' + file);
-    if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
-    try { const data = await readFile(file); res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }); res.end(data); }
-    catch (_) { res.writeHead(404).end(); }
-});
+const { siteServer } = require('../site-server.cjs');
+const server = siteServer();
 async function bytes(download) {
     const stream = await download.createReadStream();
     const chunks = [];
@@ -66,7 +57,7 @@ function decode(image) {
             return PNG.sync.read(await bytes(download));
         };
         await check('empty input cannot be exported or printed', async () => {
-            await page.goto(base);
+            await page.goto(base + '/2d-code-generator/');
             for (const id of ['save-png', 'save-svg', 'print-btn']) assert.equal(await page.locator('#' + id).isDisabled(), true);
             await generate('');
             assert.match(await page.locator('#qr-status').innerText(), /入力してください/);
@@ -175,7 +166,7 @@ function decode(image) {
         await check('generation and export make no network requests or persistent copies of input', async () => {
             assert.deepEqual(external, []);
             assert.ok(network.every(req => req.method === 'GET'));
-            assert.deepEqual(network.map(req => new URL(req.url).pathname).filter(url => !['/', '/index.html', '/style.css', '/script.js', '/vendor/ui/ui.css', '/vendor/ui/notice.css', '/vendor/ui/ui.js', '/vendor/qrcodegen/qrcodegen.js'].includes(url)), []);
+            assert.deepEqual(network.map(req => new URL(req.url).pathname).filter(url => !['/2d-code-generator/', '/2d-code-generator/index.html', '/2d-code-generator/style.css', '/2d-code-generator/script.js', '/vendor/ui/ui.css', '/vendor/ui/notice.css', '/vendor/ui/ui.js', '/2d-code-generator/vendor/qrcodegen/qrcodegen.js'].includes(url)), []);
             const stored = await page.evaluate(() => Object.entries(localStorage));
             assert.ok(stored.every(([key]) => key === 'oz-theme'));
             await page.reload();

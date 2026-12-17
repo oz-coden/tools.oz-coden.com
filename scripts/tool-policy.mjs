@@ -64,9 +64,9 @@ export function toolPage(html, tool, recovery) {
     <meta name="description" content="${description}">
     <title>${title} | oz-coden tools</title>
     ${securityMeta(policy)}
-    <script src="vendor/ui/ui.js"></script>
-    <link rel="stylesheet" href="vendor/ui/ui.css">
-    <link rel="stylesheet" href="vendor/ui/notice.css">
+    <script src="../vendor/ui/ui.js"></script>
+    <link rel="stylesheet" href="../vendor/ui/ui.css">
+    <link rel="stylesheet" href="../vendor/ui/notice.css">
     <link rel="stylesheet" href="${recovery?'recovery':'style'}.css">`
     const disclosure = `<details class="tool-data">
         <summary>入力データと外部通信</summary>

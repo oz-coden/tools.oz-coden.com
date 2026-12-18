@@ -10,26 +10,48 @@ export function monogram(ink='currentColor',accent='var(--blue)') {
 export const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" stroke-width="3"><style>svg{color:#191c21;--blue:#235fbd}@media(prefers-color-scheme:dark){svg{color:#eff1f3;--blue:#8fbaff}}</style>${monogram()}</svg>`
 export const iconLink = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(favicon)}">`
 
-export function header({site, source, home, lang="ja"}) {
-  const tools = site === 'tools'
-  const en = lang === 'en'
-  const nav = (id, href, name) =>
-    `<a href="${esc(href)}"${site === id ? ' aria-current="true"' : ''}>${name}</a>`
+const origin='https://oz-coden.com/'
+export function crumbs(items,lang='ja'){
+  return `<nav class="oz-trail" aria-label="${lang==='en'?'Breadcrumb':'パンくず'}">${[[origin,'Home'],...items].map(([url,label])=>url?`<a href="${esc(url)}">${esc(label)}</a>`:`<span aria-current="page">${esc(label)}</span>`).join('<i aria-hidden="true">/</i>')}</nav>`
+}
+
+export function header({site,source,home,lang='ja',share=true}) {
+  const en=lang==='en'
+  const t=(ja,english)=>en?english:ja
+  const menu=(id,label,items)=>{
+    const base=id==='home'?origin:`https://${id}.oz-coden.com/`
+    const url=site===id&&home?home:base
+    return `<div class="oz-group"><a href="${esc(url)}"${site===id?' aria-current="true"':''}>${label}</a>
+      <details><summary aria-label="${label}${t(' のメニュー',' menu')}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></summary>
+      <div class="oz-drop">${items.map(([path,name])=>`<a href="${esc(new URL(path,base).href)}">${esc(name)}</a>`).join('')}</div></details></div>`
+  }
+  const icon=path=>`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
+  const search=t('サイト横断検索','Search all sites')
+  const copy=t('ページのURLをコピー','Copy page URL')
   return `<header class="ui-header">
-    <a class="ui-brand" href="https://oz-coden.com/" aria-label="${en?'oz-coden home':'oz-coden トップへ'}" title="${en?'oz-coden home':'oz-coden トップへ'}">
-      <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">
-        ${monogram()}
-      </svg><span>oz-coden</span>
+    <a class="ui-brand" href="https://oz-coden.com/" aria-label="oz-coden">
+      <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">${monogram()}</svg><span>oz-coden</span>
     </a>
-    <nav class="ui-nav" aria-label="${en?'Site navigation':'共通ナビゲーション'}">
-      ${nav('tools',tools?home:'https://tools.oz-coden.com/',en?'Tools':'ツール一覧')}
-      ${nav('link',site==='link'?home:'https://link.oz-coden.com/',en?'Links':'リンク集')}
-      ${nav('play',site==='play'?home:'https://play.oz-coden.com/','Play')}
-      <a href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="${site==='home'?(en?'GitHub profile':'GitHub プロフィール'):(en?'Source on GitHub':'GitHub でソースコードを開く')}">GitHub</a>
+    <nav class="ui-nav" aria-label="${t('共通ナビゲーション','Site navigation')}">
+      <div class="oz-sections">
+      ${menu('home','Home',[
+        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],['blog/',t('ブログ','Blog')],['learn/',t('学ぶ','Learn')],
+        ['about/',t('自己紹介','About')],['contact/',t('連絡先','Contact')],['https://github.oz-coden.com/','GitHub Pages'],['https://share.oz-coden.com/','Share']])}
+      ${menu('tools','Tools',[
+        ['webpage-ide/','Web IDE'],['markdown-editor/','Markdown Editor'],['json-visualizer/','JSON Path Visualizer'],
+        ['text-analyzer/',t('文字数カウント','Text Analyzer')],['2d-code-generator/',t('二次元コード','2D Code')],['',t('ツール一覧','All tools')]])}
+      ${menu('play','Play',[['errors/',t('エラー図鑑','Error games')],['awards/',t('実績と称号','Achievements')],['errors/418/',"418 · I'm not a teapot"],['errors/483/',"483 · I'm not a freezer"]])}
+      ${menu('link','Link',[['x','X'],['atcoder','AtCoder'],['atcoder/template','AtCoder Templates'],['github','GitHub ↗']])}
+      </div>
+      <div class="oz-actions">
+      <a class="oz-source" href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="${site==='home'?t('GitHub プロフィール','GitHub profile'):t('GitHub でソースコードを開く','Source on GitHub')}">GitHub</a>
+      <a class="oz-icon oz-find" href="https://oz-coden.com/search/"${site==='tools'?' target="_blank" rel="noopener noreferrer"':''} aria-label="${search}" title="${search}">${icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')}<span>${t('検索','Search')}</span></a>
+${share&&site!=='share'?`<button type="button" hidden class="oz-icon" data-page-copy aria-label="${copy}" title="${copy}">${icon('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/>')}</button><span class="oz-message" aria-live="polite"></span>`:''}
+
       <label class="ui-theme" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
         <select data-oz-theme aria-label="${en?'Theme':'表示テーマ'}"><option value="auto">${en?'System':'端末に合わせる'}</option><option value="light">${en?'Light':'ライト'}</option><option value="dark">${en?'Dark':'ダーク'}</option></select>
-      </label>
+      </label></div>
     </nav>
   </header>`
 }
@@ -76,7 +98,7 @@ export function directory({site,title,description,rows,notice='',filters='',scri
   <link rel="stylesheet" href="${root}vendor/ui/ui.css">
 </head>
 <body>
-  ${header({site,source,home:root})}
+  ${header({site,source,home:root,share:!missing})}
   <main class="ui-main ui-directory">
     <div class="ui-heading">
       ${missing?'<p class="ui-eyebrow">404</p>':''}

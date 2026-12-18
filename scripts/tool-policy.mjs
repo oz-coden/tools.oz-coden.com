@@ -1,4 +1,5 @@
 // The deployed zone uses automatic injection. No analytics tag or token in this build.
+import {crumbs} from '../vendor/ui/site.mjs'
 const beacon = 'https://static.cloudflareinsights.com/beacon.min.js'
 const endpoint = 'https://tools.oz-coden.com/cdn-cgi/rum'
 const escape = value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -32,7 +33,7 @@ const policies = {
 export function securityMeta(policy={}) {
     const rules = [
         "default-src 'none'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",
-        "script-src 'self' "+beacon+" "+beacon+"/", "script-src-attr 'none'", 'connect-src '+endpoint+' '+endpoint+'/',
+        "script-src 'self' "+beacon+" "+beacon+"/", "script-src-attr 'none'", 'connect-src https://oz-coden.com/search-index.json '+endpoint+' '+endpoint+'/',
         "font-src 'self' data:", "img-src 'self' data:"+(policy.images?' '+policy.images:''),
         "style-src 'self'"+(policy.styles?" 'unsafe-inline'":''),
         'worker-src '+(policy.worker?"'self'":"'none'"),
@@ -47,7 +48,7 @@ export function toolPage(html, tool, recovery) {
     const title=escape(recovery?'保存内容の復旧':tool.title)
     const description=escape(recovery?'プレビューやMonacoを起動せず、このブラウザに保存された3ファイルを取り出します。':tool.description)
     const heading=id==='webpage-ide' ? `<h1>${title}</h1>` :
-        `<div class="ui-heading"><p class="ui-eyebrow">${escape(recovery?'Web IDE':tool.category)}</p>
+        `<div class="ui-heading">${crumbs([['../','Tools'],[null,recovery?'Web IDE 復旧':tool.title]])}<p class="ui-eyebrow">${escape(recovery?'Web IDE':tool.category)}</p>
             <h1>${title}</h1><p class="ui-description">${description}</p></div>`
     for (const slot of ['TOOL_HEAD','TOOL_HEADING','SITE_HEADER']) {
         if(html.split('<!-- '+slot+' -->').length!==2) throw Error('Expected one '+slot+' in '+id)

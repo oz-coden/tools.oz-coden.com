@@ -111,3 +111,5 @@ await writeFile(join(output,'_headers'),'/webpage-ide/runner*\n  Cache-Control: 
 await writeFile(join(output, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
 await writeFile(join(output, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
 console.log(`Prepared ${catalog.tools.length} static tools in ${output}`);
+
+await cp(join(root, 'decoys.txt'), join(output, '_redirects'));

@@ -53,6 +53,12 @@
       "title": "Markdown Editor",
       "category": "テキスト",
       "description": "Markdownを書きながらプレビュー。ファイル保存とブラウザ内の自動保存に対応。"
+    },
+    {
+      "slug": "diff-merge",
+      "title": "テキスト差分比較",
+      "category": "テキスト",
+      "description": "左右に貼り付けるか、ファイルをドロップして比較。異なる行と文字を色分けし、編集すると差分を更新します。"
     }
   ]
 }

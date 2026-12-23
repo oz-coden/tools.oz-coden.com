@@ -14,6 +14,7 @@
 | [文字数カウント](tools/text-analyzer/) | 文字・行・段落などの集計 |
 | [二次元コード](tools/2d-code-generator/) | コードの生成、画像保存、印刷 |
 | [レシピ変換](tools/minecraft-datapack-to-kubejs/) | レシピ JSON から KubeJS 用コードへの変換 |
+| [テキスト差分比較](tools/diff-merge/) | 左右のテキストの編集、差分表示、ファイルの読み込みと保存 |
 | [Markdown Editor](tools/markdown-editor/) | 編集、プレビュー、下書き保存とファイル入出力 |
 
 一覧では名前、説明、分野、URL の識別名を検索できます。空白区切りの複数語をすべて含む項目を表示し、英字の大小と全角半角を区別しません。検索条件は URL のフラグメントに含まれます。共有時には内容を確認してください。

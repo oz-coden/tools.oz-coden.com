@@ -1,0 +1,31 @@
+<!-- TOOL_HEAD -->
+    <script defer src="../webpage-ide/vendor/monaco/vs/loader.js"></script>
+    <script defer src="script.js"></script>
+</head>
+<body>
+    <!-- SITE_HEADER -->
+    <main class="ui-main ui-wide">
+        <!-- TOOL_HEADING -->
+        <div class="ui-between">
+            <strong role="status" id="status">読み込み中…</strong>
+            <div class="ui-actions">
+                <button class="ui-button" id="previous" disabled>前の差分</button>
+                <button class="ui-button" id="next" disabled>次の差分</button>
+            </div>
+        </div>
+        <section id="comparison" aria-label="左右のテキスト比較">
+            <div id="panes"></div>
+            <div id="editor"></div>
+        </section>
+        <p class="ui-note">UTF-8のテキストに対応。保存すると選んだ側をダウンロードします。元ファイルは変更されません。改行コードの種類は比較しません。</p>
+        <template id="pane">
+            <div class="pane">
+                <strong></strong><span></span>
+                <input type="file" hidden>
+                <button class="ui-button">開く</button>
+                <button class="ui-button">保存</button>
+            </div>
+        </template>
+    </main>
+</body>
+</html>

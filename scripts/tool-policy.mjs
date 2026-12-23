@@ -10,6 +10,7 @@ const policies = {
     'json-visualizer': { note: local },
     'minecraft-datapack-to-kubejs': { note: local },
     'text-analyzer': { note: local },
+    'diff-merge': { worker: true, styles: true, note: local, library: 'Monaco Editor' },
     'random-re-visualizer': { worker: true, note: local, library: 'randexp.js' },
     'nexus-search': {
         warning: '検索を実行すると、検索語と詳細条件を選択中の検索エンジンに送信します。',

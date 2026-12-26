@@ -6,13 +6,13 @@
 <body>
     <!-- SITE_HEADER -->
     <main class="ide-main" aria-label="Webページの編集">
-    <div class="ide-toolbar">
+    <div class="tool-bar ide-toolbar">
         <!-- TOOL_HEADING -->
         <a href="https://github.com/microsoft/monaco-editor" target="_blank" rel="noopener noreferrer" id="credit">Powered by Monaco Editor</a>
         <span class="status" id="saveStatus" role="status">起動中...</span>
     </div>
 
-    <div class="ide-actions" aria-label="実行と保存">
+    <div class="tool-bar ide-actions" aria-label="実行と保存">
         <button id="run-preview" class="ui-button ui-button-primary" disabled>プレビューを実行</button>
         <button id="stop-preview" class="ui-button">停止</button>
         <label class="auto-preview"><input id="auto-preview" type="checkbox" disabled>編集時に自動実行</label>
@@ -49,7 +49,7 @@
     <dialog id="reset-dialog" class="ui-dialog" aria-labelledby="reset-heading">
         <h2 id="reset-heading">3ファイルを初期コードに戻しますか？</h2>
         <p>HTML・CSS・JavaScriptの編集内容と保存内容を置き換えます。必要なコードは先にZIP保存してください。</p>
-        <div class="ui-actions"><button id="reset-cancel" class="btn-cancel" autofocus>キャンセル</button><button id="reset-confirm" class="btn-danger">初期コードに戻す</button></div>
+        <div class="ui-actions"><button id="reset-cancel" class="ui-button" autofocus>キャンセル</button><button id="reset-confirm" class="btn-danger">初期コードに戻す</button></div>
     </dialog>
 </body>
 

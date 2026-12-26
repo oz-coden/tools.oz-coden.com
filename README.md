@@ -1,6 +1,6 @@
 # oz-coden tools
 
-[tools.oz-coden.com](https://tools.oz-coden.com/) で使えるブラウザツールのソース、共通 UI、テストをまとめています。ツールの追加と公開はこのリポジトリ内で完結します。
+[tools.oz-coden.com](https://tools.oz-coden.com/) で使えるブラウザツールのソース、共通 UI、テストをまとめています。ツール本体はこのリポジトリから公開します。
 
 ## ツール
 
@@ -34,9 +34,19 @@ python3 -m http.server 8000 --directory _site
 
 - tools/ 以下に各ツールの公開対象を置きます。共通 UI は vendor/ui/ からビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
 - 新規追加時は catalog.json に一意の slug、title、category、description を登録し、tools/{slug}/ に index.html と LICENSE を含めます。専用テストは tests/{slug}/ に置きます。
+- catalog.json を変更したら、oz-coden.com のサイト横断検索にも反映します。ツールを増減した場合は作品一覧の紹介と起動リンクも確認してください。
 - npm run check は静的サイト生成、専用テスト、一覧とツールを横断するブラウザテストを実行します。テスト結果は test-results/ に出力します。
 - npm run vendor は Markdown 用の marked と DOMPurify をロック済みパッケージから更新します。ライセンスも確認してください。
 - origins.json には移行元のコミットを記録しています。旧リポジトリへの変更は自動で取り込みません。
+
+### ツール画面の構成
+
+画面ごとのスタイルは、サイト共通の `vendor/ui/ui.css`、ツール共通の `scripts/workspace.css`、各ツールの `style.css` の順に適用されます。入力欄・ボタン・パネルは共通のクラスを使い、個別の CSS にはツール固有の表示だけを置きます。
+
+- 生成や変換は `tool-grid` の中に入力と結果を順に置きます。幅 900px 以下では同じ順で縦に並びます。
+- 見出しには `tool-title` を使います。見出しの先頭に `<!-- TOOL_ICON edit -->` のように書くと、ビルド時に装飾用 SVG が入ります。利用できる名前は `scripts/tool-icons.mjs` にあります。
+- 操作欄は `ui-actions tool-actions`、ボタンは `ui-button` を基本に、主操作に `ui-button-primary` を加えます。編集領域には `tool-pane`、ツールバーには `tool-bar` を使えます。
+- `npm run check` で、各ツールと復旧ページの共通 CSS、表示幅ごとの配置、操作ボタンの大きさと文字の切れを確認します。
 
 ## 公開とデータの扱い
 

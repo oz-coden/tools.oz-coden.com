@@ -48,7 +48,7 @@ export function toolPage(html, tool, recovery) {
     const id = recovery ? 'recovery' : tool.slug
     const title=escape(recovery?'保存内容の復旧':tool.title)
     const description=escape(recovery?'プレビューやMonacoを起動せず、このブラウザに保存された3ファイルを取り出します。':tool.description)
-    const heading=id==='webpage-ide' ? `<h1>${title}</h1>` :
+    const heading=id==='webpage-ide' ? `<h1 class="tool-title"><!-- TOOL_ICON code -->${title}</h1>` :
         `<div class="ui-heading">${crumbs([['../','Tools'],[null,recovery?'Web IDE 復旧':tool.title]])}<p class="ui-eyebrow">${escape(recovery?'Web IDE':tool.category)}</p>
             <h1>${title}</h1><p class="ui-description">${description}</p></div>`
     for (const slot of ['TOOL_HEAD','TOOL_HEADING','SITE_HEADER']) {
@@ -69,6 +69,7 @@ export function toolPage(html, tool, recovery) {
     <script src="../vendor/ui/ui.js"></script>
     <link rel="stylesheet" href="../vendor/ui/ui.css">
     <link rel="stylesheet" href="../vendor/ui/notice.css">
+    <link rel="stylesheet" href="../vendor/ui/workspace.css">
     <link rel="stylesheet" href="${recovery?'recovery':'style'}.css">`
     const disclosure = `<details class="tool-data">
         <summary>入力データと外部通信</summary>

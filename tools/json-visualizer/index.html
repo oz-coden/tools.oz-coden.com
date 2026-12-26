@@ -3,11 +3,11 @@
 </head>
 <body>
     <!-- SITE_HEADER -->
-    <main class="ui-main ui-wide">
+    <main class="ui-main">
         <!-- TOOL_HEADING -->
-        <div class="json-workspace">
+        <div class="tool-grid">
             <section class="ui-panel">
-                <h2><label for="jsonInput">JSONを入力</label></h2>
+                <h2 class="tool-title"><!-- TOOL_ICON edit --><label for="jsonInput">JSONを入力</label></h2>
                 <textarea id="jsonInput" spellcheck="false" placeholder="JSONを貼り付けるか、ファイルをドロップ">{
     "users": [
         {"name": "Alice", "active": true},
@@ -15,12 +15,12 @@
     ],
     "total": 2
 }</textarea>
-                <div class="ui-actions"><button class="action-btn" id="parse-json">解析する</button><button class="reset-btn" id="reset-json">リセット</button></div>
+                <div class="ui-actions tool-actions"><button class="ui-button ui-button-primary" id="parse-json">解析する</button><button class="ui-button" id="reset-json">リセット</button></div>
                 <label for="jsonFile" class="file-label">JSONファイルを開く</label><input type="file" id="jsonFile" accept=".json,application/json">
             </section>
             <section class="ui-panel">
-                <h2>JavaScriptでのアクセスパス</h2>
-                <div id="outputArea" aria-label="解析結果"></div>
+                <h2 class="tool-title"><!-- TOOL_ICON code -->JavaScriptでのアクセスパス</h2>
+                <div id="outputArea" class="tool-output" aria-label="解析結果"></div>
                 <p id="json-status" class="ui-status" role="status"></p>
             </section>
         </div>

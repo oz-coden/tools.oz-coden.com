@@ -144,7 +144,9 @@
       const url=new URL(location.href);
       url.hash=url.search='';
       if(location.hostname==='play.oz-coden.com'&&new URLSearchParams(location.search).get('mode')==='expert')url.search='?mode=expert';
-      if(location.hostname==='oz-coden.com'&&/^#(?:part-|obj-|source-)[a-z0-9-]+$/.test(location.hash))url.hash=location.hash;
+      const anchor=location.hash.slice(1);
+      if(location.hostname==='oz-coden.com'&&/^(?:citation|(?:part|section|obj|term|source)-[a-z0-9-]+)$/.test(anchor)
+          &&document.getElementById(anchor))url.hash=location.hash;
       clearTimeout(button.timer);
       try{
         await copyText(url.href);

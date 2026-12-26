@@ -5,14 +5,23 @@
     <!-- SITE_HEADER -->
     <main class="ui-main">
         <!-- TOOL_HEADING -->
-        <section class="ui-panel">
-            <label for="regex-pattern">正規表現パターン</label>
-            <div class="regex-inputs"><span aria-hidden="true">/</span><input type="text" id="regex-pattern" value="^[a-zA-Z0-9]{5,10}$" spellcheck="false" maxlength="2048"><span aria-hidden="true">/</span><label class="flags-label">フラグ<input type="text" id="regex-flags" value="g" spellcheck="false" maxlength="8"></label></div>
-            <button id="generate-btn" class="action-btn">一致する候補を生成する</button>
-            <h2 class="result-title">生成結果</h2><pre id="output-area" class="output-box" role="status"></pre>
-            <p class="ui-note">候補を5件生成します。改行・タブはエスケープ表示し、空文字は &quot;&quot; と表示します。後読みなど一部の構文には対応していません。</p>
-        </section>
-        <section class="ui-panel"><h2>正規表現クイックガイド</h2><div class="guide-table"><table>
+        <div class="tool-grid">
+            <section class="ui-panel">
+                <h2 class="tool-title"><!-- TOOL_ICON code -->正規表現</h2>
+                <div class="regex-inputs">
+                    <div><label for="regex-pattern">正規表現パターン</label><input type="text" id="regex-pattern" value="^[a-zA-Z0-9]{5,10}$" spellcheck="false" maxlength="2048"></div>
+                    <div><label for="regex-flags">フラグ</label><input type="text" id="regex-flags" value="g" spellcheck="false" maxlength="8"></div>
+                </div>
+                <div class="ui-actions tool-actions"><button id="generate-btn" class="ui-button ui-button-primary">一致する候補を生成する</button></div>
+                <p class="ui-note">候補を5件生成します。後読みなど一部の構文には対応していません。</p>
+            </section>
+            <section class="ui-panel">
+                <h2 class="tool-title"><!-- TOOL_ICON result -->生成結果</h2>
+                <pre id="output-area" class="tool-output" role="status"></pre>
+                <p class="ui-note">改行・タブはエスケープ表示し、空文字は &quot;&quot; と表示します。</p>
+            </section>
+        </div>
+        <section class="ui-panel"><h2 class="tool-title"><!-- TOOL_ICON guide -->正規表現クイックガイド</h2><div class="guide-table"><table>
                 <tr>
                     <th>表現</th>
                     <th>意味</th>

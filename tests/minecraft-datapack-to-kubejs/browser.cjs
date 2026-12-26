@@ -130,7 +130,7 @@ async function downloadText(download) {
         await check('conversion never uploads input or stores recipes in localStorage', async () => {
             assert.deepEqual(external, []);
             assert.ok(requests.every(request => request.method === 'GET'));
-            assert.ok(requests.every(request => ['/minecraft-datapack-to-kubejs/', '/minecraft-datapack-to-kubejs/style.css', '/minecraft-datapack-to-kubejs/script.js', '/minecraft-datapack-to-kubejs/converter.js', '/vendor/ui/ui.js', '/vendor/ui/ui.css', '/vendor/ui/notice.css'].includes(new URL(request.url).pathname)));
+            assert.ok(requests.every(request => ['/minecraft-datapack-to-kubejs/', '/minecraft-datapack-to-kubejs/style.css', '/minecraft-datapack-to-kubejs/script.js', '/minecraft-datapack-to-kubejs/converter.js', '/vendor/ui/ui.js', '/vendor/ui/ui.css', '/vendor/ui/notice.css', '/vendor/ui/workspace.css'].includes(new URL(request.url).pathname)));
             assert.ok((await page.evaluate(() => Object.keys(localStorage))).every(key => key === 'oz-theme'));
             await page.reload();
             assert.equal(await page.locator('.file-card').count(), 0);

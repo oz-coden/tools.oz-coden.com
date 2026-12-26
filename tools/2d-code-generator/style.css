@@ -1,18 +1,10 @@
-.qr-workspace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.qr-workspace > .ui-panel { margin-top: 0; }
 #qr-input { min-height: 190px; }
-.qr-options { margin-top: 24px; gap: 16px; }
-.generate-actions { margin-top: 24px; }
-.qr-preview { display: grid; place-items: center; min-height: 280px; padding: 16px; border: 1px solid var(--c-border); border-radius: 8px; background: #fff; color: #586275; text-align: center; }
+.qr-options { margin-top: 16px; }
+.qr-preview { display: grid; place-items: center; min-height: 300px; padding: 16px; border: 1px solid var(--c-border); border-radius: 8px; background: #fff; color: #586275; text-align: center; }
+.qr-preview:has(#empty-preview) { background: var(--bg); color: var(--sub); }
 .qr-preview svg { display: block; width: min(100%, 320px); height: auto; }
 .qr-preview p { margin: 0; line-height: 1.8; }
-.export-actions { margin-top: 20px; }
-.ui-main button { min-height: 44px; }
-.ui-main button:disabled { opacity: .45; cursor: not-allowed; }
-.result-note { font-size: .8125rem; }
-#qr-status:empty, #result-summary:empty { display: none; }
-@media (max-width: 800px) { .qr-workspace { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
-@media (max-width: 400px) { .export-actions > button { flex: 1 1 110px; } }
+@media (max-width: 640px) { .qr-preview { min-height: 200px; } }
 @media print {
     @page { margin: 15mm; }
     html, body { background: #fff !important; color: #000 !important; }

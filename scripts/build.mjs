@@ -1,3 +1,4 @@
+import { toolIcons } from './tool-icons.mjs';
 import { securityMeta, toolPage } from './tool-policy.mjs';
 import { iconLink, header, directory, row, footer } from '../vendor/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
@@ -58,7 +59,7 @@ for (const tool of catalog.tools) {
         const file = join(destination,name);
         const html = await readFile(file,'utf8');
         if (!html.includes('<!-- SITE_HEADER -->')) throw Error('Missing header slot: '+file);
-        const body = toolPage(html, tool, name==='recovery.html').replace('<!-- SITE_HEADER -->', markup);
+        const body = toolIcons(toolPage(html, tool, name==='recovery.html')).replace('<!-- SITE_HEADER -->', markup);
         // The IDE uses the entire viewport for the editor and preview.
         const immersive = slug === 'webpage-ide' && name === 'index.html';
         await writeFile(file, immersive ? body : body.replace('</body>', footer('tools')+'\n</body>'));
@@ -85,6 +86,7 @@ await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await copySharedUI();
 await cp(join(root, 'scripts/notice.css'), join(output, 'vendor/ui/notice.css'));
+await cp(join(root, 'scripts/workspace.css'), join(output, 'vendor/ui/workspace.css'));
 // Version local HTML asset references so cached code cannot be paired with a new page.
 async function versionAssets(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {

@@ -7,35 +7,37 @@
         <!-- TOOL_HEADING -->
         <div class="ui-stack">
             <section class="ui-panel">
+                <h2 class="tool-title"><!-- TOOL_ICON search -->ウェブ検索</h2>
                 <div class="search-controls"><div><label for="search_engine">検索エンジン</label><select id="search_engine">
                     <option value="www.google.com/search?q=">Google</option><option value="www.bing.com/search?q=">Bing</option><option value="search.brave.com/search?q=">Brave</option><option value="duckduckgo.com/?q=">DuckDuckGo</option><option value="search.yahoo.co.jp/search?p=">Yahoo Japan</option>
                 </select></div><div><label for="search_key">検索キーワード</label>
-                <div class="search-box"><div class="search-input-wrapper"><input id="search_key" type="search" placeholder="検索…（ / でフォーカス）" autocomplete="off"><ul id="history_dropdown" class="history-dropdown" aria-label="検索履歴"></ul></div><button id="search_button" class="btn-primary">検索</button></div>
+                <div class="search-box"><div class="search-input-wrapper"><input id="search_key" type="search" placeholder="検索…（ / でフォーカス）" autocomplete="off"><ul id="history_dropdown" class="history-dropdown" aria-label="検索履歴"></ul></div><button id="search_button" class="ui-button ui-button-primary">検索</button></div>
                 </div></div>
                 <p class="ui-note"><!-- DATA_WARNING --></p>
                 <p id="storage-status" class="ui-status" role="status"></p>
             </section>
-            <section class="ui-panel">
-                <div class="ui-between"><h2>ブックマーク</h2><button id="add_bookmark_btn" class="btn-small">＋ 追加</button></div>
-                <div id="bookmarks_grid" class="bookmarks-grid"></div>
-            </section>
-            <div class="ui-stack">
-                <details open class="ui-panel"><summary>詳細検索</summary><div class="advanced-fields">
+            <div class="tool-grid">
+                <section class="ui-panel">
+                    <div class="ui-between"><h2 class="tool-title"><!-- TOOL_ICON bookmark -->ブックマーク</h2><button id="add_bookmark_btn" class="ui-button">＋ 追加</button></div>
+                    <div id="bookmarks_grid" class="bookmarks-grid"></div>
+                    <p class="ui-note empty-bookmarks">「＋ 追加」からよく使うサイトを登録できます。</p>
+                </section>
+                <details open class="ui-panel"><summary class="tool-title"><!-- TOOL_ICON settings -->詳細検索</summary><div class="advanced-fields">
                     <label>すべて含む<input id="adv_all" type="text" placeholder="Java Runtime"></label>
                     <label>完全一致（複数可・カンマ区切り）<input id="adv_exact" type="text" placeholder="Coffeelake, Skylake"></label>
                     <label>いずれかを含む<input id="adv_any" type="text"></label>
                     <label>どれも含まない<input id="adv_not" type="text"></label>
                     <label>サイトまたはドメイン<input id="adv_site" type="text" placeholder="ac.jp"></label>
-                    <button id="advanced_search" class="btn-primary">詳細検索を実行</button>
+                    <button id="advanced_search" class="ui-button ui-button-primary">詳細検索を実行</button>
                 </div></details>
             </div>
         </div>
         <dialog id="bookmark_modal" class="ui-dialog"><form id="bookmark_form"><h2>ブックマークを追加</h2>
             <label for="modal_title">サイト名</label><input type="text" id="modal_title" required maxlength="200" placeholder="例: GitHub">
             <label for="modal_url">URL</label><input type="text" inputmode="url" id="modal_url" required placeholder="例: https://github.com">
-            <div class="ui-actions"><button type="button" id="modal_cancel" class="btn-cancel">キャンセル</button><button type="submit" class="btn-primary">保存</button></div>
+            <div class="ui-actions"><button type="button" id="modal_cancel" class="ui-button">キャンセル</button><button type="submit" class="ui-button ui-button-primary">保存</button></div>
         </form></dialog>
-        <dialog id="delete_modal" class="ui-dialog"><h2>ブックマークの削除</h2><p id="delete_target_name"></p><div class="ui-actions"><button type="button" id="delete_cancel" class="btn-cancel">キャンセル</button><button type="button" id="delete_execute" class="btn-danger">削除する</button></div></dialog>
+        <dialog id="delete_modal" class="ui-dialog"><h2>ブックマークの削除</h2><p id="delete_target_name"></p><div class="ui-actions"><button type="button" id="delete_cancel" class="ui-button">キャンセル</button><button type="button" id="delete_execute" class="btn-danger">削除する</button></div></dialog>
     </main>
 </body>
 </html>

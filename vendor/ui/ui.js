@@ -98,26 +98,33 @@
         const slug=row[3].match(/^https:\/\/tools\.oz-coden\.com\/([\w-]+)\/$/)?.[1];
         const intro=slug && byUrl.get('https://oz-coden.com/projects/'+slug+'/');
         if(intro)paired.add(intro);
-        items.push({row,intro,key:normalize(row[1]),text:normalize(row.concat(intro||[]).join(' '))});
+        // The optional English preview holds the translated group, title and summary.
+        const titles=[row[1],row[5]?.[1]].filter(Boolean).map(normalize);
+        const text=normalize(row.concat(intro||[]).flat().join(' '));
+        items.push({row,intro,titles,text});
       }
       return items.filter(item=>!paired.has(item.row));
     }
     function ranked(items,query){
       const terms=words(query);
-      const score=x=>terms.reduce((n,w)=>n+(x.key===w?5:x.key.includes(w)?2:0),0);
+      const score=({titles})=>terms.reduce((n,w)=>{
+        if(titles.includes(w))return n+5;
+        return titles.some(title=>title.includes(w))?n+2:n;
+      },0);
       const hits=items.filter(x=>matches(x.text,terms));
       return terms.length ? hits.sort((a,b)=>score(b)-score(a)) : hits;
     }
     // Private filter terms stay in the fragment. Category changes can be undone
     // with Back; typing replaces the current entry rather than adding keystrokes.
-    function bindDirectory(onChange){
-      const root=document.getElementById('filters');
-      const query=root.querySelector('input'), category=root.querySelector('select');
+    function bindDirectory(onChange,root=document.getElementById('filters')){
+      const query=root.querySelector('input'), category=root.querySelector('select'), reset=root.querySelector('#reset');
       function restore(){
         const params=new URLSearchParams(location.hash.slice(1));
         query.value=params.get('q')||'';
-        category.value=params.get('group')||'';
-        if(category.selectedIndex<0)category.selectedIndex=0;
+        if(category){
+          category.value=params.get('group')||'';
+          if(category.selectedIndex<0)category.selectedIndex=0;
+        }
         onChange();
       }
       function update(push){
@@ -125,20 +132,38 @@
         if(location.protocol==='file:')return;
         const url=new URL(location.href),params=new URLSearchParams();
         if(query.value)params.set('q',query.value);
-        if(category.value)params.set('group',category.value);
+        if(category?.value)params.set('group',category.value);
         url.hash=params.toString();
-        if(url.href!==location.href)history[push?'pushState':'replaceState'](null,'',url);
+        if(url.href!==location.href)history[push?'pushState':'replaceState'](history.state,'',url);
       }
       query.addEventListener('input',()=>update(false));
-      category.addEventListener('change',()=>update(true));
-      root.querySelector('#reset').onclick=()=>{
-        query.value=category.value='';
+      category?.addEventListener('change',()=>update(true));
+      if(reset)reset.onclick=()=>{
+        query.value='';
+        if(category)category.value='';
         update(true);
         query.focus();
       };
       window.addEventListener('popstate',restore);
       restore();
       root.hidden=false;
+    }
+
+    // Only pages with a translated view accept a language preference. Papers
+    // use separate paths, and unrelated sites keep their original links.
+    let translated;
+    function localizeLinks(root){
+      const script=document.querySelector('script[data-translated]');
+      if(!script)return;
+      translated??=new Set(script.dataset.translated.split(' '));
+      const lang=document.documentElement.lang;
+      for(const a of root.querySelectorAll('a[href]')){
+        if(a.getAttribute('href').startsWith('#'))continue;
+        const url=new URL(a.href);
+        if(url.origin!==location.origin||!translated.has(url.pathname))continue;
+        url.searchParams.set('lang',lang);
+        a.href=url.href;
+      }
     }
 
     let catalog;
@@ -170,7 +195,9 @@
       function update(){
         const hits=ranked(items,input.value);
         status.textContent=hits.length?t(hits.length+'件 · 検索語は送信されません',hits.length+' results · Local search'):t('該当なし。別の言葉で検索してください。','No matches. Try another term.');
-        results.replaceChildren(...hits.map(({row:[type,title,summary,url],intro})=>{
+        results.replaceChildren(...hits.map(({row,intro})=>{
+          const [type,title,summary]=en&&row[5]?row[5]:row;
+          const url=row[3];
           const a=document.createElement('a'), tag=document.createElement('small'), desc=document.createElement('span');
           tag.textContent=type;
           desc.textContent=summary;
@@ -186,6 +213,7 @@
           pair.append(a,info);
           return pair;
         }));
+        localizeLinks(results);
         results.scrollTop=0;
       }
       dialog.querySelector('form').onsubmit=e=>{e.preventDefault();results.querySelector('a')?.click()};
@@ -219,7 +247,7 @@
       url.hash=url.search='';
       if(location.hostname==='play.oz-coden.com'&&new URLSearchParams(location.search).get('mode')==='expert')url.search='?mode=expert';
       if(location.hostname==='oz-coden.com'){
-        if(url.pathname.startsWith('/research/')&&document.querySelector('[data-language]')){
+        if(document.querySelector('[data-language]')){
           const lang=document.documentElement.lang;
           if(lang==='ja'||lang==='en')url.searchParams.set('lang',lang);
         }
@@ -259,7 +287,7 @@
       button.timer=setTimeout(()=>{message.textContent=''},3000);
     });
 
-    window.OzUI = Object.freeze({ read, write, readJSON, copyText, pageUrl, normalize, words, matches, searchItems, ranked, bindDirectory });
+    window.OzUI = Object.freeze({ read, write, readJSON, copyText, pageUrl, localizeLinks, normalize, words, matches, searchItems, ranked, bindDirectory });
     const initial = sharedTheme();
     applyTheme(initial ?? read(key));
     if (!initial && preference !== 'auto') saveTheme(preference);

@@ -110,8 +110,12 @@ const server = siteServer();
             const assets = trackMonaco(server);
             const { context, page } = await setup(false, false, false);
             const uses = name => worker => new URL(worker.url()).pathname.includes('/' + name + '.worker-');
+            const editorField = name => page.getByRole('textbox', {name: name + ' のコード編集欄', exact: true});
+            await editorField('index.html').waitFor({state: 'attached'});
             async function complete(type, workerName, text, expected) {
                 await page.locator('#tab-' + type + ' .file-select').click();
+                const name = await page.locator('#tab-' + type + ' .file-select').innerText();
+                assert.equal(await editorField(name).count(), 1);
                 assert.ok(await page.evaluate(type => editor.getModel() === models[type], type));
                 await page.evaluate(text => {
                     editor.setValue(text);
@@ -136,6 +140,7 @@ const server = siteServer();
             await page.waitForFunction(() => monacoApi.editor.getModelMarkers({resource: models.js.uri})
                 .some(marker => marker.severity === monacoApi.MarkerSeverity.Error));
             await page.locator('#tab-css .file-select').click();
+            assert.equal(await editorField('style.css').count(), 1);
             assert.equal(await page.evaluate(() => editor.getValue()), 'p { col');
             assets.stop();
             assert.equal(page.workers().filter(uses('css')).length, 1);

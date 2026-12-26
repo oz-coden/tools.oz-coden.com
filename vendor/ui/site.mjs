@@ -16,6 +16,9 @@ export function crumbs(items,lang='ja'){
   return `<nav class="oz-trail" aria-label="${lang==='en'?'Breadcrumb':'パンくず'}">${[[origin,'Home'],...items].map(([url,label])=>url?`<a href="${esc(url)}">${esc(label)}</a>`:`<span aria-current="page">${esc(label)}</span>`).join('<i aria-hidden="true">/</i>')}</nav>`
 }
 
+const mainId='oz-main'
+export const mainTarget=`id="${mainId}" tabindex="-1"`
+
 export function header({site,source,home,lang='ja',share=true}) {
   const en=lang==='en'
   const t=(ja,english)=>en?english:ja
@@ -29,7 +32,8 @@ export function header({site,source,home,lang='ja',share=true}) {
   const icon=path=>`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
   const search=t('サイト横断検索','Search all sites')
   const copy=t('ページのURLをコピー','Copy page URL')
-  return `<header class="ui-header">
+  return `<a class="oz-skip" href="#${mainId}">${t('本文へ移動','Skip to main content')}</a>
+  <header class="ui-header">
     <a class="ui-brand" href="https://oz-coden.com/" aria-label="oz-coden">
       <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">${monogram()}</svg><span>oz-coden</span>
     </a>
@@ -81,6 +85,22 @@ export function footer(site, current = false, lang = 'ja') {
   </footer>`
 }
 
+// Only canonical public routes are supplied by the page generators.
+export function sitemapFiles(origin,paths){
+  const base=new URL(origin)
+  if(base.protocol!=='https:'||base.origin!==origin)throw Error('Expected HTTPS origin')
+  const routes=[...new Set(paths)]
+  if(!routes.length)throw Error('Empty sitemap')
+  const urls=routes.map(path=>{
+    if(!/^\/(?:[a-z0-9_-]+\/)*$/.test(path))throw Error('Invalid canonical route: '+path)
+    return '<url><loc>'+esc(origin+path)+'</loc></url>'
+  })
+  return {
+    'sitemap.xml':'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.join('')+'</urlset>\n',
+    'robots.txt':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n'
+  }
+}
+
 // The main build renders PNGs from the same public catalogs as the menus.
 export function cardPath(site,path){
   if(!['play','tools'].includes(site)||!/^\/(?:[\w-]+\/)*$/.test(path))throw Error('Invalid sharing path')
@@ -127,7 +147,7 @@ export function directory({site,title,description,rows,notice='',filters='',scri
 </head>
 <body>
   ${header({site,source,home:root,share:!missing})}
-  <main class="ui-main ui-directory">
+  <main ${mainTarget} class="ui-main ui-directory">
     <div class="ui-heading">
       ${missing?'<p class="ui-eyebrow">404</p>':''}
       <h1>${esc(heading)}<span aria-hidden="true">.</span></h1>

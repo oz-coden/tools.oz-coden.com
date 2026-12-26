@@ -37,6 +37,7 @@ python3 -m http.server 8000 --directory _site
 - tools/ 以下に各ツールの公開対象を置きます。共通 UI は vendor/ui/ からビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
 - 新規追加時は catalog.json に一意の slug、title、category、description を登録し、tools/{slug}/ に index.html と LICENSE を含めます。専用テストは tests/{slug}/ に置きます。
 - 日本語名のツールには英語メニュー用の titleEn も指定できます。`npm run sync:catalog` でこの README の表を再生成できます。
+- 一覧と公開ツールの URL から `sitemap.xml` と `robots.txt` をビルド時に生成します。復旧画面とエラーページは含めません。
 - サイト全体の同期で、表、共通メニュー、横断検索、作品一覧の紹介と起動リンクを更新します。共有画像はメインサイトのビルドで生成するため、その更新を先に公開します。
 - npm run check は静的サイト生成、専用テスト、一覧とツールを横断するブラウザテストを実行します。テスト結果は test-results/ に出力します。
 - npm run vendor は Markdown 用の marked と DOMPurify をロック済みパッケージから更新します。ライセンスも確認してください。

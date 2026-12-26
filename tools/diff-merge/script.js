@@ -15,9 +15,10 @@ require(['vs/editor/editor.main'], () => {
         lineNumbersMinChars: 2, folding: false, glyphMargin: false,
         padding: { top: 12 }, fontSize: 14, lineHeight: 22
     };
+    const labels = { originalAriaLabel: '左のテキスト', modifiedAriaLabel: '右のテキスト' };
     const diff = monaco.editor.createDiffEditor(host, {
         ...options, theme: theme(), originalEditable: true,
-        originalAriaLabel: '左のテキスト', modifiedAriaLabel: '右のテキスト',
+        ...labels,
         renderSideBySide: true, renderSideBySideInlineBreakpoint: 0,
         enableSplitViewResizing: false, renderMarginRevertIcon: false,
         ignoreTrimWhitespace: false
@@ -34,7 +35,8 @@ require(['vs/editor/editor.main'], () => {
     let activeSide = -1;
     function setWrap() {
         const wordWrap = wrap.checked ? 'on' : 'off';
-        diff.updateOptions({ wordWrap, diffWordWrap: wordWrap });
+        // Monaco recomputes the names of both panes on each diff option update.
+        diff.updateOptions({ ...labels, wordWrap, diffWordWrap: wordWrap });
         single?.updateOptions({ wordWrap });
     }
     function changeView() {
@@ -48,7 +50,7 @@ require(['vs/editor/editor.main'], () => {
             diff.layout();
             return;
         }
-        const label = activeSide ? '右のテキスト' : '左のテキスト';
+        const label = activeSide ? labels.modifiedAriaLabel : labels.originalAriaLabel;
         if (!single) {
             single = monaco.editor.create(document.querySelector('#single-editor'), { ...options, theme: theme(), model: null });
         }

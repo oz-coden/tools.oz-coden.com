@@ -229,6 +229,18 @@
       return url.href;
     }
     document.addEventListener('click',async e=>{
+      // Keep directory filters and deep links in the URL. Without scripts,
+      // the anchor still moves focus to the native main landmark.
+      const skip=e.target.closest('.oz-skip');
+      if(skip&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+        const target=document.getElementById(skip.hash.slice(1));
+        if(target){
+          e.preventDefault();
+          target.focus({preventScroll:true});
+          target.scrollIntoView({block:'start'});
+        }
+        return;
+      }
       const search=e.target.closest('.oz-find');
       if(search&&!document.querySelector('script[src^="/_share/mine.js"]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
         e.preventDefault();

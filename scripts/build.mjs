@@ -1,6 +1,6 @@
 import { toolIcons } from './tool-icons.mjs';
 import { securityMeta, toolPage } from './tool-policy.mjs';
-import { iconLink, header, directory, directoryFilters, row, footer, sitemapFiles } from '../vendor/ui/site.mjs';
+import { iconLink, header, mainTarget, directory, directoryFilters, row, footer, sitemapFiles } from '../vendor/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,7 +59,9 @@ for (const tool of catalog.tools) {
         const file = join(destination,name);
         const html = await readFile(file,'utf8');
         if (!html.includes('<!-- SITE_HEADER -->')) throw Error('Missing header slot: '+file);
-        const body = toolIcons(toolPage(html, tool, name==='recovery.html')).replace('<!-- SITE_HEADER -->', markup);
+        const body = toolIcons(toolPage(html, tool, name==='recovery.html'))
+            .replace('<!-- SITE_HEADER -->', markup)
+            .replace(/<main(?=[ >])/, '<main ' + mainTarget);
         await writeFile(file, body.replace('</body>', footer('tools')+'\n</body>'));
     }
 }

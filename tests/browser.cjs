@@ -100,7 +100,8 @@ const server = siteServer();
         });
         await check('all tools and recovery share one versioned UI directory', async () => {
             const routes = catalog.tools.map(({slug}) => slug + '/index.html');
-            for (const file of ['ui.js', 'ui.css', 'notice.css', 'workspace.css']) {
+            const editors = ['webpage-ide/index.html', 'markdown-editor/index.html', 'diff-merge/index.html'];
+            for (const file of ['ui.js', 'ui.css', 'notice.css', 'workspace.css', 'editor.css', 'editor.js']) {
                 const asset = '/vendor/ui/' + file;
                 const hash = createHash('sha256').update(await readFile(path.join(root, asset))).digest('hex').slice(0, 12);
                 for (const route of [...routes, 'webpage-ide/recovery.html', 'index.html', '404.html']) {
@@ -109,7 +110,8 @@ const server = siteServer();
                     const urls = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
                         .map(match => new URL(match[1], base + '/' + route))
                         .filter(url => url.pathname.endsWith('/' + file));
-                    assert.deepEqual(urls.map(url => url.href), [base + asset + '?v=' + hash], route);
+                    const expected = !file.startsWith('editor.') || editors.includes(route);
+                    assert.deepEqual(urls.map(url => url.href), expected ? [base + asset + '?v=' + hash] : [], route);
                 }
             }
             for (const {slug} of catalog.tools) {

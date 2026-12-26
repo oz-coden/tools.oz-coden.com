@@ -26,7 +26,7 @@
 .ui-stack { gap: var(--tool-gap); }
 .ui-row { gap: 16px; }
 .ui-row > * { min-width: 0; }
-:is(.ui-main, .ide-main) .tool-title {
+.ui-main .tool-title {
     display: flex;
     align-items: center;
     gap: 9px;

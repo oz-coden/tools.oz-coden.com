@@ -6,24 +6,41 @@
     <!-- SITE_HEADER -->
     <main class="ui-main ui-wide">
         <!-- TOOL_HEADING -->
-        <section id="comparison" class="tool-pane" aria-label="左右のテキスト比較">
-            <div class="tool-bar ui-between">
-                <div class="tool-title"><!-- TOOL_ICON code --><strong role="status" id="status">読み込み中…</strong></div>
-                <div class="ui-actions">
-                    <button class="ui-button" id="previous" disabled>前の差分</button>
-                    <button class="ui-button" id="next" disabled>次の差分</button>
-                </div>
+        <section class="ui-panel document-bar" aria-label="差分の移動">
+            <div class="comparison-status"><!-- TOOL_ICON compare --><strong role="status" id="status">読み込み中…</strong></div>
+            <div class="ui-actions">
+                <button class="ui-button" id="previous" disabled><!-- TOOL_ICON prev -->前の差分</button>
+                <button class="ui-button" id="next" disabled><!-- TOOL_ICON next -->次の差分</button>
             </div>
-            <div id="panes"></div>
-            <div id="editor"></div>
+        </section>
+        <div class="workspace-options">
+            <!-- EDITOR_VIEWS -->
+            <label class="editor-option"><input id="wrap-lines" type="checkbox">長い行を折り返す</label>
+        </div>
+        <section id="comparison" class="tool-pane" aria-label="左右のテキスト比較">
+            <div id="workspace" data-view="split">
+                <div id="panes"></div>
+                <div class="editors">
+                    <div id="editor"></div>
+                    <div id="single-editor"></div>
+                    <div id="empty-hints" aria-hidden="true">
+                        <span>左に貼り付け</span>
+                        <span>右に貼り付け</span>
+                    </div>
+                </div>
+                <div class="pane-footer"><span id="left-count"></span><span id="right-count"></span></div>
+            </div>
         </section>
         <p class="ui-note">UTF-8のテキストに対応。保存すると選んだ側をダウンロードします。元ファイルは変更されません。改行コードの種類は比較しません。</p>
         <template id="pane">
-            <div class="pane">
-                <strong></strong><span></span>
+            <div class="tool-bar pane">
+                <h2 class="tool-title"><!-- TOOL_ICON edit --><strong></strong></h2>
+                <span class="file-label"></span>
                 <input type="file" hidden>
-                <button class="ui-button">開く</button>
-                <button class="ui-button">保存</button>
+                <div class="file-actions">
+                    <button class="ui-button"><!-- TOOL_ICON open --><span>開く</span></button>
+                    <button class="ui-button"><!-- TOOL_ICON save --><span>保存</span></button>
+                </div>
             </div>
         </template>
     </main>

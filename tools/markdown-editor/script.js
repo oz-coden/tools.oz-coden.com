@@ -234,13 +234,6 @@
         if (event.dataTransfer.files.length !== 1) { notify('ファイルは1つずつ読み込んでください。', true); return; }
         loadFile(event.dataTransfer.files[0]);
     });
-    document.querySelectorAll('[data-view]').forEach(button => {
-        if (button === workspace) return;
-        button.addEventListener('click', () => {
-            workspace.dataset.view = button.dataset.view;
-            document.querySelectorAll('button[data-view]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-        });
-    });
     document.querySelectorAll('[data-format]').forEach(button => button.addEventListener('click', () => insertFormat(button.dataset.format)));
     document.addEventListener('keydown', event => {
         if (dialog.open || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey) return;

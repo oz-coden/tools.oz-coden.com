@@ -60,9 +60,7 @@ for (const tool of catalog.tools) {
         const html = await readFile(file,'utf8');
         if (!html.includes('<!-- SITE_HEADER -->')) throw Error('Missing header slot: '+file);
         const body = toolIcons(toolPage(html, tool, name==='recovery.html')).replace('<!-- SITE_HEADER -->', markup);
-        // The IDE uses the entire viewport for the editor and preview.
-        const immersive = slug === 'webpage-ide' && name === 'index.html';
-        await writeFile(file, immersive ? body : body.replace('</body>', footer('tools')+'\n</body>'));
+        await writeFile(file, body.replace('</body>', footer('tools')+'\n</body>'));
     }
 }
 const accents = {テキスト:'green', データ:'violet', 検索:'violet', 画像:'orange'};
@@ -85,8 +83,9 @@ await writeFile(join(output,'index.html'),catalogPage(page));
 await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await copySharedUI();
-await cp(join(root, 'scripts/notice.css'), join(output, 'vendor/ui/notice.css'));
-await cp(join(root, 'scripts/workspace.css'), join(output, 'vendor/ui/workspace.css'));
+for (const file of ['notice.css', 'workspace.css', 'editor.css', 'editor.js']) {
+    await cp(join(root, 'scripts', file), join(output, 'vendor/ui', file));
+}
 // Version local HTML asset references so cached code cannot be paired with a new page.
 async function versionAssets(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {

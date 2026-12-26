@@ -10,13 +10,13 @@ const theme = () => document.documentElement.dataset.theme === 'dark' ? 'vs-dark
 require.config({ paths: { vs: '../webpage-ide/vendor/monaco/vs' } });
 require(['vs/editor/editor.main'], () => {
     const options = {
-        automaticLayout: true, theme: theme(), links: false, dropIntoEditor: { enabled: false },
+        automaticLayout: true, links: false, dropIntoEditor: { enabled: false },
         minimap: { enabled: false }, scrollBeyondLastLine: false,
         lineNumbersMinChars: 2, folding: false, glyphMargin: false,
         padding: { top: 12 }, fontSize: 14, lineHeight: 22
     };
     const diff = monaco.editor.createDiffEditor(host, {
-        ...options, originalEditable: true,
+        ...options, theme: theme(), originalEditable: true,
         originalAriaLabel: '左のテキスト', modifiedAriaLabel: '右のテキスト',
         renderSideBySide: true, renderSideBySideInlineBreakpoint: 0,
         enableSplitViewResizing: false, renderMarginRevertIcon: false,
@@ -50,7 +50,7 @@ require(['vs/editor/editor.main'], () => {
         }
         const label = activeSide ? '右のテキスト' : '左のテキスト';
         if (!single) {
-            single = monaco.editor.create(document.querySelector('#single-editor'), { ...options, model: null });
+            single = monaco.editor.create(document.querySelector('#single-editor'), { ...options, theme: theme(), model: null });
         }
         single.setModel(models[activeSide]);
         single.updateOptions({ ariaLabel: label });

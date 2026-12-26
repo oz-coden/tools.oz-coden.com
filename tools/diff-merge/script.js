@@ -1,21 +1,26 @@
 const statusLine = document.querySelector('#status');
 const host = document.querySelector('#editor');
 const comparison = document.querySelector('#comparison');
+const workspace = document.querySelector('#workspace');
+const wrap = document.querySelector('#wrap-lines');
 const previous = document.querySelector('#previous');
 const next = document.querySelector('#next');
 const theme = () => document.documentElement.dataset.theme === 'dark' ? 'vs-dark' : 'vs';
 
 require.config({ paths: { vs: '../webpage-ide/vendor/monaco/vs' } });
 require(['vs/editor/editor.main'], () => {
+    const options = {
+        automaticLayout: true, theme: theme(), links: false, dropIntoEditor: { enabled: false },
+        minimap: { enabled: false }, scrollBeyondLastLine: false,
+        lineNumbersMinChars: 2, folding: false, glyphMargin: false,
+        padding: { top: 12 }, fontSize: 14, lineHeight: 22
+    };
     const diff = monaco.editor.createDiffEditor(host, {
-        theme: theme(), automaticLayout: true, originalEditable: true,
+        ...options, originalEditable: true,
         originalAriaLabel: '左のテキスト', modifiedAriaLabel: '右のテキスト',
         renderSideBySide: true, renderSideBySideInlineBreakpoint: 0,
         enableSplitViewResizing: false, renderMarginRevertIcon: false,
-        ignoreTrimWhitespace: false, links: false, dropIntoEditor: { enabled: false },
-        minimap: { enabled: false }, scrollBeyondLastLine: false,
-        lineNumbersMinChars: 2, folding: false, glyphMargin: false,
-        padding: { top: 10 }, fontSize: 14
+        ignoreTrimWhitespace: false
     });
     window.addEventListener('themeChanged', () => monaco.editor.setTheme(theme()));
     const models = [monaco.editor.createModel(''), monaco.editor.createModel('')];
@@ -23,26 +28,77 @@ require(['vs/editor/editor.main'], () => {
         statusLine.textContent = message;
         previous.disabled = next.disabled = !navigable;
     }
-    previous.onclick = () => diff.goToDiff('previous');
-    next.onclick = () => diff.goToDiff('next');
+    // Single-side editing reuses the actual comparison models, including undo history.
+    const sides = [diff.getOriginalEditor(), diff.getModifiedEditor()];
+    let single;
+    let activeSide = -1;
+    function setWrap() {
+        const wordWrap = wrap.checked ? 'on' : 'off';
+        diff.updateOptions({ wordWrap, diffWordWrap: wordWrap });
+        single?.updateOptions({ wordWrap });
+    }
+    function changeView() {
+        if (activeSide !== -1) {
+            sides[activeSide].setSelection(single.getSelection());
+            sides[activeSide].setScrollTop(single.getScrollTop());
+        }
+        activeSide = ['left', 'right'].indexOf(workspace.dataset.view);
+        if (activeSide === -1) {
+            single?.setModel(null);
+            diff.layout();
+            return;
+        }
+        const label = activeSide ? '右のテキスト' : '左のテキスト';
+        if (!single) {
+            single = monaco.editor.create(document.querySelector('#single-editor'), { ...options, model: null });
+        }
+        single.setModel(models[activeSide]);
+        single.updateOptions({ ariaLabel: label });
+        single.layout();
+        single.setSelection(sides[activeSide].getSelection());
+        single.setScrollTop(sides[activeSide].getScrollTop());
+        setWrap();
+    }
+    workspace.addEventListener('viewchange', changeView);
+    wrap.addEventListener('change', setWrap);
+    function navigate(direction) {
+        if (activeSide !== -1) document.querySelector('button[data-view="split"]').click();
+        diff.goToDiff(direction);
+    }
+    previous.onclick = () => navigate('previous');
+    next.onclick = () => navigate('next');
     diff.onDidUpdateDiff(() => {
         const changes = diff.getLineChanges();
         if (!changes) return report('比較を完了できませんでした');
         if (changes.length) report('差分 ' + changes.length + ' か所', true);
         else report(models[0].getValueLength() ? '一致しています' : '左右にテキストを入力してください');
     });
-    models.forEach(model => model.onDidChangeContent(() => report('比較中…')));
     diff.setModel({ original: models[0], modified: models[1] });
+    changeView();
+    setWrap();
+    models.forEach((model, i) => {
+        const count = document.querySelector(i ? '#right-count' : '#left-count');
+        const hint = document.querySelector('#empty-hints').children[i];
+        function describe() {
+            const empty = model.getValueLength() === 0;
+            hint.hidden = !empty;
+            count.textContent = (i ? '右' : '左') + '  ' + (empty ? 0 : model.getLineCount()).toLocaleString() + ' 行';
+        }
+        describe();
+        model.onDidChangeContent(() => { describe(); report('比較中…'); });
+    });
     const panes = models.map((model, index) => {
         const side = index ? '右' : '左';
         const pane = document.querySelector('#pane').content.firstElementChild.cloneNode(true);
         document.querySelector('#panes').append(pane);
         pane.querySelector('strong').textContent = side;
-        const label = pane.querySelector('span');
+        const label = pane.querySelector('.file-label');
         const input = pane.querySelector('input');
         const [open, save] = pane.querySelectorAll('button');
         open.setAttribute('aria-label', side + 'にファイルを開く');
         save.setAttribute('aria-label', side + 'を保存');
+        open.title = open.getAttribute('aria-label');
+        save.title = save.getAttribute('aria-label');
         open.onclick = () => input.click();
         input.onchange = () => {
             if (input.files.length) load(input.files[0]);
@@ -81,7 +137,7 @@ require(['vs/editor/editor.main'], () => {
             event.preventDefault();
             event.stopPropagation();
             const rect = comparison.getBoundingClientRect();
-            const index = Number(event.clientX >= rect.left + rect.width / 2);
+            const index = activeSide !== -1 ? activeSide : Number(event.clientX >= rect.left + rect.width / 2);
             const inside = comparison.contains(event.target);
             highlight(inside && type === 'dragover' ? index : -1);
             if (!inside || type !== 'drop') return;

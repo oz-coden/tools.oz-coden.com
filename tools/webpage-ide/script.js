@@ -13,6 +13,10 @@ const automatic = document.getElementById('auto-preview');
 const frame = document.getElementById('preview');
 const paused = document.getElementById('preview-paused');
 const previewStatus = document.getElementById('preview-status');
+const workspace = document.getElementById('workspace');
+const stopButton = document.getElementById('stop-preview');
+const runState = document.getElementById('run-state');
+const position = document.getElementById('file-position');
 const resetDialog = document.getElementById('reset-dialog');
 
 function codes() {
@@ -45,6 +49,8 @@ function stopPreview() {
     frame.removeAttribute('src');
     frame.hidden = true;
     paused.hidden = false;
+    stopButton.disabled = true;
+    runState.textContent = '停止中';
     previewStatus.textContent = 'プレビューは停止中です。保存済みコードも起動時には実行しません。';
 }
 function updatePreview() {
@@ -55,6 +61,8 @@ function updatePreview() {
     frame.src = 'runner.html?run=' + id;
     frame.hidden = false;
     paused.hidden = true;
+    stopButton.disabled = false;
+    runState.textContent = '実行中';
     previewStatus.textContent = automatic.checked ? '編集後にプレビューを自動実行します。' : '現在のコードを実行しました。編集後は再実行してください。';
 }
 function onCodeChanged(type) {
@@ -86,7 +94,17 @@ function initializeEditor() {
             models[type] = monaco.editor.createModel(initialDrafts.codes[type], language);
             models[type].onDidChangeContent(() => onCodeChanged(type));
         }
-        editor = monaco.editor.create(document.getElementById('editor-container'), { model: models.html, theme: theme(), automaticLayout: true, minimap: { enabled: false } });
+        editor = monaco.editor.create(document.getElementById('editor-container'), {
+            model: models.html, theme: theme(), automaticLayout: true, minimap: { enabled: false },
+            fontSize: 14, lineHeight: 22, lineNumbersMinChars: 3, padding: { top: 12 },
+            scrollBeyondLastLine: false, wordWrap: 'on'
+        });
+        function showPosition() {
+            const cursor = editor.getPosition();
+            if (cursor) position.textContent = cursor.lineNumber + ' 行 ' + cursor.column + ' 列';
+        }
+        editor.onDidChangeCursorPosition(showPosition);
+        showPosition();
         document.getElementById('run-preview').disabled = false;
         automatic.disabled = false;
         document.getElementById('reset-drafts').disabled = false;
@@ -121,9 +139,21 @@ document.getElementById('save-all').addEventListener('click', () => {
     try { IdeFiles.saveAll(codes()); }
     catch (_) { document.getElementById('saveStatus').textContent = 'ZIPを保存できませんでした。各ファイルを個別に保存してください。'; }
 });
-document.getElementById('run-preview').addEventListener('click', updatePreview);
-document.getElementById('stop-preview').addEventListener('click', stopPreview);
-automatic.addEventListener('change', () => { clearTimeout(previewTimer); if (automatic.checked) updatePreview(); });
+document.getElementById('run-preview').addEventListener('click', () => {
+    updatePreview();
+    if (matchMedia('(max-width: 760px)').matches) {
+        document.querySelector('button[data-view="preview"]').click();
+        document.querySelector('.document-bar').scrollIntoView({ block: 'start' });
+    } else if (workspace.dataset.view === 'editor') {
+        document.querySelector('button[data-view="split"]').click();
+    }
+});
+stopButton.addEventListener('click', stopPreview);
+automatic.addEventListener('change', () => {
+    clearTimeout(previewTimer);
+    if (automatic.checked) updatePreview();
+    else previewStatus.textContent = '自動実行を解除しました。編集後は再実行してください。';
+});
 document.getElementById('reset-drafts').addEventListener('click', () => resetDialog.showModal());
 document.getElementById('reset-cancel').addEventListener('click', () => resetDialog.close());
 document.getElementById('reset-confirm').addEventListener('click', () => {

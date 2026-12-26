@@ -44,12 +44,24 @@ export function securityMeta(policy={}) {
     <meta name="referrer" content="no-referrer">`
 }
 
+function editorViews(comparison) {
+    const views = comparison
+        ? [['split', '比較'], ['left', '左を編集'], ['right', '右を編集']]
+        : [['split', '分割'], ['editor', '編集'], ['preview', 'プレビュー']]
+    const buttons = views.map(([id, label]) =>
+        `<button class="view-button" data-view="${id}" aria-pressed="${id === 'split'}" aria-controls="workspace" type="button">${label}</button>`)
+    return `<div class="view-controls">
+                <div class="view-switch" role="group" aria-label="表示モード">${buttons.join('')}</div>
+                <button type="button" class="ui-button" id="expand-workspace" aria-label="作業領域を広げる" aria-pressed="false" title="作業領域を広げる"><!-- TOOL_ICON expand --><!-- TOOL_ICON shrink --></button>
+            </div>`
+}
+
 export function toolPage(html, tool, recovery) {
     const id = recovery ? 'recovery' : tool.slug
     const title=escape(recovery?'保存内容の復旧':tool.title)
     const description=escape(recovery?'プレビューやMonacoを起動せず、このブラウザに保存された3ファイルを取り出します。':tool.description)
-    const heading=id==='webpage-ide' ? `<h1 class="tool-title"><!-- TOOL_ICON code -->${title}</h1>` :
-        `<div class="ui-heading">${crumbs([['../','Tools'],[null,recovery?'Web IDE 復旧':tool.title]])}<p class="ui-eyebrow">${escape(recovery?'Web IDE':tool.category)}</p>
+    const editor = html.includes('<!-- EDITOR_VIEWS -->')
+    const heading=`<div class="ui-heading">${crumbs([['../','Tools'],[null,recovery?'Web IDE 復旧':tool.title]])}<p class="ui-eyebrow">${escape(recovery?'Web IDE':tool.category)}</p>
             <h1>${title}</h1><p class="ui-description">${description}</p></div>`
     for (const slot of ['TOOL_HEAD','TOOL_HEADING','SITE_HEADER']) {
         if(html.split('<!-- '+slot+' -->').length!==2) throw Error('Expected one '+slot+' in '+id)
@@ -70,6 +82,7 @@ export function toolPage(html, tool, recovery) {
     <link rel="stylesheet" href="../vendor/ui/ui.css">
     <link rel="stylesheet" href="../vendor/ui/notice.css">
     <link rel="stylesheet" href="../vendor/ui/workspace.css">
+    ${editor ? '<link rel="stylesheet" href="../vendor/ui/editor.css">\n    <script src="../vendor/ui/editor.js" defer></script>' : ''}
     <link rel="stylesheet" href="${recovery?'recovery':'style'}.css">`
     const disclosure = `<details class="tool-data">
         <summary>入力データと外部通信</summary>
@@ -81,6 +94,7 @@ export function toolPage(html, tool, recovery) {
     if (Boolean(policy.warning)!==html.includes('<!-- DATA_WARNING -->')) throw Error('Check warning placement: '+id)
     return html.replace('<!-- TOOL_HEAD -->',head)
         .replace('<!-- TOOL_HEADING -->',heading)
+        .replace('<!-- EDITOR_VIEWS -->', () => editorViews(id === 'diff-merge'))
         .replace('<!-- DATA_WARNING -->',policy.warning||'')
         .replace('</main>',disclosure+'\n    </main>')
 }

@@ -45,6 +45,7 @@ python3 -m http.server 8000 --directory _site
 
 - 生成や変換は `tool-grid` の中に入力と結果を順に置きます。幅 900px 以下では同じ順で縦に並びます。
 - 見出しには `tool-title` を使います。見出しの先頭に `<!-- TOOL_ICON edit -->` のように書くと、ビルド時に装飾用 SVG が入ります。利用できる名前は `scripts/tool-icons.mjs` にあります。
+- Web IDE、Markdown Editor、テキスト差分比較では、表示切り替えの位置に `<!-- EDITOR_VIEWS -->` を置きます。ビルド時に `scripts/editor.css` と `scripts/editor.js` が追加され、表示モードと作業領域の拡大を共通で扱います。Web IDE の表示切り替えではコードを実行しません。差分比較の片側編集では比較時と同じモデルを使い、編集履歴を保持します。
 - 操作欄は `ui-actions tool-actions`、ボタンは `ui-button` を基本に、主操作に `ui-button-primary` を加えます。編集領域には `tool-pane`、ツールバーには `tool-bar` を使えます。
 - `npm run check` で、各ツールと復旧ページの共通 CSS、表示幅ごとの配置、操作ボタンの大きさと文字の切れを確認します。
 

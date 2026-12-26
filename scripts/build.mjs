@@ -1,6 +1,6 @@
 import { toolIcons } from './tool-icons.mjs';
 import { securityMeta, toolPage } from './tool-policy.mjs';
-import { iconLink, header, directory, row, footer } from '../vendor/ui/site.mjs';
+import { iconLink, header, directory, directoryFilters, row, footer } from '../vendor/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +23,7 @@ await mkdir(output, {recursive: true});
 async function copySharedUI() {
     await mkdir(join(output, 'vendor', 'ui'), { recursive: true });
     const manifest = JSON.parse(await readFile(join(root, 'shared-ui.json'), 'utf8'));
-    for (const name of ['site.mjs', 'ui.css', 'ui.js']) {
+    for (const name of ['site.mjs', 'menus.mjs', 'ui.css', 'ui.js']) {
         const hash = createHash('sha256').update(await readFile(join(uiDirectory, name))).digest('hex');
         if (hash !== manifest.hashes[name]) throw new Error('Unexpected UI change: ' + name);
     }
@@ -68,15 +68,10 @@ const page = {
     site: 'tools', title: 'Webツール',
     description: 'テキストの整理やコードの編集に使える、ブラウザで動くツールです。',
     notice: '入力は原則としてブラウザ内で処理します。検索や外部画像の読み込み、コード実行時の通信については、各ツールの「入力データと外部通信」をご覧ください。ページの閲覧状況はCloudflare Web Analyticsで集計する場合があります。',
-    filters: `<div id="filters" hidden>
-            <input type="search" id="query" aria-label="ツールを検索" placeholder="名前や説明で検索">
-            <select id="category" aria-label="分野"><option value="">すべての分野</option></select>
-            <button type="button" class="ui-button" id="reset">クリア</button>
-        </div>
-        <p role="status" id="result"></p>`,
+    filters: directoryFilters({name:'ツールを検索',placeholder:'名前や説明で検索',group:'分野',all:'すべての分野'}),
     script: '<script src="catalog.js"></script>',
     rows: catalog.tools.map(item=>row({href:item.slug+'/',title:item.title,description:item.description,
-        group:item.category,color:accents[item.category]})).join('\n')
+        group:item.category,color:accents[item.category],words:item.titleEn})).join('\n')
 };
 const catalogPage = options => directory(options).replace('<head>', '<head>\n  '+securityMeta());
 await writeFile(join(output,'index.html'),catalogPage(page));

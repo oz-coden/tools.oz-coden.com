@@ -8,14 +8,17 @@
     <main class="ui-main ui-wide">
         <!-- TOOL_HEADING -->
         <section class="ui-panel document-bar" aria-label="実行と保存">
-            <div class="ui-actions">
-                <button id="run-preview" class="ui-button ui-button-primary" disabled><!-- TOOL_ICON run -->プレビューを実行</button>
+            <div class="ui-actions run-actions">
+                <button id="run-preview" aria-label="プレビューを実行" class="ui-button ui-button-primary" disabled><!-- TOOL_ICON run --><span><span class="long-label">プレビューを</span>実行</span></button>
                 <button id="stop-preview" class="ui-button" disabled><!-- TOOL_ICON stop -->停止</button>
             </div>
-            <div class="ui-actions">
-                <button id="save-all" class="ui-button"><!-- TOOL_ICON save -->3ファイルをZIP保存</button>
-                <button id="reset-drafts" class="ui-button" disabled>初期コードに戻す</button>
-                <a class="ui-button" href="recovery.html">保存内容の復旧</a>
+            <div class="ui-actions save-actions">
+                <button id="save-all" class="ui-button" aria-label="3ファイルをZIP保存"><!-- TOOL_ICON save --><span><span class="long-label">3ファイルを</span>ZIP<span class="long-label">保存</span></span></button>
+                <button id="more-actions" class="ui-button" aria-expanded="false" aria-controls="draft-actions" aria-label="初期化と復旧" title="初期化と復旧">•••</button>
+                <div class="ui-actions" id="draft-actions">
+                    <button id="reset-drafts" class="ui-button" disabled>初期コードに戻す</button>
+                    <a class="ui-button" href="recovery.html">保存内容の復旧</a>
+                </div>
             </div>
         </section>
         <div class="workspace-options">
@@ -54,7 +57,7 @@
                 <div id="preview-paused">
                     <!-- TOOL_ICON window -->
                     <strong>プレビューは停止中です</strong>
-                    <p>「プレビューを実行」で現在のコードを動かします。</p>
+                    <p>「<span class="long-label">プレビューを</span>実行」で現在のコードを動かします。</p>
                 </div>
                 <iframe hidden id="preview" title="編集中のページのプレビュー" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer"></iframe>
                 <div class="pane-footer"><span id="preview-status" aria-live="polite">保存したコードは、ページを開いただけでは実行されません。</span></div>

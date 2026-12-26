@@ -5,7 +5,8 @@
     "test": "node tests/browser.cjs",
     "test:sources": "node scripts/check-sources.mjs",
     "build": "node scripts/build.mjs",
-    "check": "npm run build && npm run test:sources && npm test",
+    "sync:catalog": "node scripts/catalog-readme.mjs",
+    "check": "node scripts/catalog-readme.mjs --check && npm run build && npm run test:sources && npm test",
     "sync:ui": "node sync-ui.mjs",
     "vendor": "node scripts/vendor.mjs"
   },

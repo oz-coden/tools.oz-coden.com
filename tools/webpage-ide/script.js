@@ -2,6 +2,7 @@
 let editor;
 let monacoApi;
 const models = {};
+const languages = { html: 'html', css: 'css', js: 'javascript' };
 const viewStates = {};
 let currentFileType = 'html';
 let previewTimer;
@@ -80,47 +81,47 @@ window.addEventListener('themeChanged', () => { if (monacoApi) monacoApi.editor.
 function editorLoadFailed() {
     document.getElementById('saveStatus').textContent = 'エディタを読み込めません。保存内容はZIP保存・復旧ページから回収できます。通信環境も確認してください。';
 }
-function initializeEditor() {
-    if (typeof require !== 'function' || typeof require.config !== 'function') { editorLoadFailed(); return; }
-    require.config({ paths: { vs: 'vendor/monaco/vs' } });
-    require(['vs/editor/editor.main'], function (monaco) {
-        monacoApi = monaco;
-        monaco.editor.defineTheme('oz-light', {
-            base: 'vs', inherit: true,
-            rules: [
-                { token: 'delimiter.html', foreground: '595959' },
-                { token: 'metatag.html', foreground: '595959' },
-                { token: 'metatag.content.html', foreground: 'A31515' },
-                { token: 'attribute.name.html', foreground: 'A31515' }
-            ], colors: {}
-        });
-        for (const [type, language] of Object.entries({ html: 'html', css: 'css', js: 'javascript' })) {
-            models[type] = monaco.editor.createModel(initialDrafts.codes[type], language);
-            models[type].onDidChangeContent(() => onCodeChanged(type));
-        }
-        editor = monaco.editor.create(document.getElementById('editor-container'), {
-            model: models.html, theme: theme(), automaticLayout: true, minimap: { enabled: false },
-            fontSize: 14, lineHeight: 22, lineNumbersMinChars: 3, padding: { top: 12 },
-            scrollBeyondLastLine: false, wordWrap: 'on'
-        });
-        function showPosition() {
-            const cursor = editor.getPosition();
-            if (cursor) position.textContent = cursor.lineNumber + ' 行 ' + cursor.column + ' 列';
-        }
-        editor.onDidChangeCursorPosition(showPosition);
-        showPosition();
-        document.getElementById('run-preview').disabled = false;
-        automatic.disabled = false;
-        document.getElementById('reset-drafts').disabled = false;
-        document.getElementById('saveStatus').textContent = storageReadable ? '編集内容はこのブラウザに自動保存されます' : '保存内容を読み込めません。コードをダウンロードしてください。';
-        // Restored drafts remain inert until an explicit run, including after a looping preview.
-    }, editorLoadFailed);
+// Keep all drafts immediately available for preview and export. A language model
+// activates Monaco's language service, so enable it only on the first visit.
+function activateLanguage(type) {
+    if (models[type].getLanguageId() !== languages[type]) {
+        monacoApi.editor.setModelLanguage(models[type], languages[type]);
+    }
 }
-const loader = document.createElement('script');
-loader.src = 'vendor/monaco/vs/loader.js';
-loader.addEventListener('load', initializeEditor);
-loader.addEventListener('error', editorLoadFailed);
-document.head.append(loader);
+const editorReady = import(document.getElementById('editor-core').href);
+editorReady.then(monaco => {
+    monacoApi = monaco;
+    monaco.editor.defineTheme('oz-light', {
+        base: 'vs', inherit: true,
+        rules: [
+            { token: 'delimiter.html', foreground: '595959' },
+            { token: 'metatag.html', foreground: '595959' },
+            { token: 'metatag.content.html', foreground: 'A31515' },
+            { token: 'attribute.name.html', foreground: 'A31515' }
+        ], colors: {}
+    });
+    for (const type of Object.keys(languages)) {
+        models[type] = monaco.editor.createModel(initialDrafts.codes[type], 'plaintext');
+        models[type].onDidChangeContent(() => onCodeChanged(type));
+    }
+    activateLanguage(currentFileType);
+    editor = monaco.editor.create(document.getElementById('editor-container'), {
+        model: models.html, theme: theme(), automaticLayout: true, minimap: { enabled: false },
+        fontSize: 14, lineHeight: 22, lineNumbersMinChars: 3, padding: { top: 12 },
+        scrollBeyondLastLine: false, wordWrap: 'on'
+    });
+    function showPosition() {
+        const cursor = editor.getPosition();
+        if (cursor) position.textContent = cursor.lineNumber + ' 行 ' + cursor.column + ' 列';
+    }
+    editor.onDidChangeCursorPosition(showPosition);
+    showPosition();
+    document.getElementById('run-preview').disabled = false;
+    automatic.disabled = false;
+    document.getElementById('reset-drafts').disabled = false;
+    document.getElementById('saveStatus').textContent = storageReadable ? '編集内容はこのブラウザに自動保存されます' : '保存内容を読み込めません。コードをダウンロードしてください。';
+    // Restored drafts remain inert until an explicit run, including after a looping preview.
+}, editorLoadFailed);
 window.switchFile = function (type) {
     if (!editor || !Object.hasOwn(models, type) || type === currentFileType) return;
     viewStates[currentFileType] = editor.saveViewState();
@@ -128,6 +129,7 @@ window.switchFile = function (type) {
     document.querySelector('#tab-' + currentFileType + ' .file-select').setAttribute('aria-pressed', 'false');
     document.getElementById('tab-' + type).classList.add('active');
     document.querySelector('#tab-' + type + ' .file-select').setAttribute('aria-pressed', 'true');
+    activateLanguage(type);
     editor.setModel(models[type]);
     if (viewStates[type]) editor.restoreViewState(viewStates[type]);
     currentFileType = type;

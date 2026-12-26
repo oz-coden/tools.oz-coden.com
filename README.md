@@ -32,7 +32,7 @@ npm run check
 python3 -m http.server 8000 --directory _site
 ```
 
-最後のコマンドはローカルで閲覧する場合の例です。Python 3 が必要です。通常の編集時は npm run build で再生成し、http://localhost:8000/ を開きます。Monaco Editor は npm ci で取得し、ビルド時にライセンスとともに配信先へコピーします。
+最後のコマンドはローカルで閲覧する場合の例です。Python 3 が必要です。通常の編集時は npm run build で再生成し、http://localhost:8000/ を開きます。Monaco Editor は npm ci で取得し、ビルド時に必要なモジュールとライセンスを配信先へ出力します。
 
 - tools/ 以下に各ツールの公開対象を置きます。共通 UI は vendor/ui/ からビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
 - 新規追加時は catalog.json に一意の slug、title、category、description を登録し、tools/{slug}/ に index.html と LICENSE を含めます。専用テストは tests/{slug}/ に置きます。
@@ -42,6 +42,14 @@ python3 -m http.server 8000 --directory _site
 - npm run check は静的サイト生成、専用テスト、一覧とツールを横断するブラウザテストを実行します。テスト結果は test-results/ に出力します。
 - npm run vendor は Markdown 用の marked と DOMPurify をロック済みパッケージから更新します。ライセンスも確認してください。
 - origins.json には移行元のコミットを記録しています。旧リポジトリへの変更は自動で取り込みません。
+
+### エディターの読み込み
+
+テキスト差分比較と Web IDE は `scripts/monaco/` の各エントリーから esbuild でまとめてビルドします。共通の編集機能と、ワーカー間で共通の処理は、それぞれ同じ URL から取得できます。差分比較では言語解析を読み込みません。
+
+Web IDE はすべての下書きを最初に復元し、CSS と JavaScript の言語解析は対応するタブを初めて開いたときに開始します。タブを開く前でもプレビューと ZIP 保存には全ファイルが含まれます。言語を追加するときは、言語の登録、ワーカーの割り当て、タブを開いたときの動作を一緒に確認してください。
+
+`npm run check` では補完と診断の動作を確認し、差分比較の起動時と Web IDE の各タブを開いた段階で、読み込んだ Monaco ファイルの gzip サイズの累計を表示します。同じパスは一度だけ集計します。実際の転送量はブラウザのキャッシュや配信時の圧縮方式により異なります。
 
 ### ツール画面の構成
 

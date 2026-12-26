@@ -7,8 +7,8 @@ const previous = document.querySelector('#previous');
 const next = document.querySelector('#next');
 const theme = () => document.documentElement.dataset.theme === 'dark' ? 'vs-dark' : 'vs';
 
-require.config({ paths: { vs: '../webpage-ide/vendor/monaco/vs' } });
-require(['vs/editor/editor.main'], () => {
+const editorReady = import(document.getElementById('editor-core').href);
+editorReady.then(monaco => {
     const options = {
         automaticLayout: true, links: false, dropIntoEditor: { enabled: false },
         minimap: { enabled: false }, scrollBeyondLastLine: false,

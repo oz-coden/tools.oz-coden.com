@@ -3,7 +3,7 @@ const { readFile } = require('node:fs/promises');
 const { chromium } = require('playwright');
 const { unzipSync, strFromU8 } = require('fflate');
 
-const { siteServer } = require('../site-server.cjs');
+const { siteServer, trackMonaco } = require('../site-server.cjs');
 const server = siteServer();
 
 (async () => {
@@ -12,10 +12,10 @@ const server = siteServer();
     const browser = await chromium.launch(process.env.BROWSER_EXECUTABLE_PATH ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH, args: ['--no-sandbox', '--disable-dev-shm-usage'] } : {});
     let passed = 0;
     async function check(name, run) { await run(); console.log(`PASS ${name}`); passed++; }
-    async function setup(blockStorage = false, blockLoader = false, runPreview = true) {
+    async function setup(blockStorage = false, blockEditor = false, runPreview = true) {
         const context = await browser.newContext();
         const page = await context.newPage();
-        if (blockLoader) await page.route('**/vendor/monaco/vs/loader.js*', route => route.abort());
+        if (blockEditor) await page.route('**/vendor/monaco/ide.js*', route => route.abort());
         if (blockStorage) await page.addInitScript(() => {
             Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError'); };
             Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'QuotaExceededError'); };
@@ -23,7 +23,7 @@ const server = siteServer();
         await page.goto(base + '/webpage-ide/');
         await page.waitForURL('**/webpage-ide/');
         await page.locator('#save-all').waitFor();
-        if (!blockLoader) {
+        if (!blockEditor) {
             await page.waitForFunction(() => typeof editor !== 'undefined' && editor);
             if (runPreview) await page.locator('#auto-preview').check();
         }
@@ -106,6 +106,42 @@ const server = siteServer();
             assert.ok((await page.locator('#preview').boundingBox()).height > 100);
         });
         await context.close();
+        await check('language workers follow tab activation and supply completions and diagnostics', async () => {
+            const assets = trackMonaco(server);
+            const { context, page } = await setup(false, false, false);
+            const uses = name => worker => new URL(worker.url()).pathname.includes('/' + name + '.worker-');
+            async function complete(type, workerName, text, expected) {
+                await page.locator('#tab-' + type + ' .file-select').click();
+                assert.ok(await page.evaluate(type => editor.getModel() === models[type], type));
+                await page.evaluate(text => {
+                    editor.setValue(text);
+                    editor.setPosition({ lineNumber: 1, column: text.length + 1 });
+                    editor.focus();
+                }, text);
+                if (!page.workers().some(uses(workerName))) {
+                    await page.waitForEvent('worker', { predicate: uses(workerName) });
+                }
+                await page.evaluate(() => editor.trigger('keyboard', 'editor.action.triggerSuggest', {}));
+                await page.locator('.suggest-widget .monaco-list-row').filter({ hasText: expected }).first().waitFor();
+                await page.keyboard.press('Escape');
+                assets.report('Web IDE through ' + type);
+            }
+            await complete('html', 'html', '<di', /^div$/);
+            assert.equal(page.workers().some(uses('css')), false);
+            assert.equal(page.workers().some(uses('ts')), false);
+            await complete('css', 'css', 'p { col', /^color$/);
+            assert.equal(page.workers().some(uses('ts')), false);
+            await complete('js', 'ts', 'document.que', /^querySelector/);
+            await page.evaluate(() => editor.setValue('const x = ;'));
+            await page.waitForFunction(() => monacoApi.editor.getModelMarkers({resource: models.js.uri})
+                .some(marker => marker.severity === monacoApi.MarkerSeverity.Error));
+            await page.locator('#tab-css .file-select').click();
+            assert.equal(await page.evaluate(() => editor.getValue()), 'p { col');
+            assets.stop();
+            assert.equal(page.workers().filter(uses('css')).length, 1);
+            assert.equal(await page.locator('#preview').isVisible(), false);
+            await context.close();
+        });
         await check('mobile view changes preserve drafts and only explicit runs start the preview', async () => {
             const { context, page } = await setup(false, false, false);
             await page.setViewportSize({ width: 390, height: 844 });
@@ -167,7 +203,7 @@ const server = siteServer();
             assert.match(await page.getByRole('status').innerText(), /自動保存済/);
             await context.close();
         });
-        await check('missing local loader produces a useful error', async () => {
+        await check('missing local editor module produces a useful error', async () => {
             const { context, page } = await setup(false, true);
             await page.getByRole('status').filter({ hasText: 'エディタを読み込めません' }).waitFor();
             await context.close();

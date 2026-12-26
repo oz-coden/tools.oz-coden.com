@@ -1,3 +1,4 @@
+import { buildEditors } from './monaco/build.mjs';
 import { toolIcons } from './tool-icons.mjs';
 import { securityMeta, toolPage } from './tool-policy.mjs';
 import { iconLink, header, mainTarget, directory, directoryFilters, row, footer, sitemapFiles } from '../vendor/ui/site.mjs';
@@ -48,12 +49,6 @@ for (const tool of catalog.tools) {
     const destination = join(output, slug);
     await copyPublic(join(root, 'tools', slug), destination);
     for (const file of ['index.html', 'LICENSE']) await readFile(join(destination, file));
-    if (slug==='webpage-ide') {
-        const source=join(root,'node_modules/monaco-editor');
-        const target=join(destination,'vendor/monaco');
-        await cp(join(source,'min/vs'),join(target,'vs'),{recursive:true});
-        for (const name of ['LICENSE','ThirdPartyNotices.txt']) await cp(join(source,name),join(target,name));
-    }
     const markup = header({site:'tools', home:'../', source:'https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/'+slug});
     for (const name of ['index.html', ...(slug==='webpage-ide'?['recovery.html']:[])]) {
         const file = join(destination,name);
@@ -80,6 +75,7 @@ await writeFile(join(output,'index.html'),catalogPage(page));
 await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await copySharedUI();
+await buildEditors(root, output);
 for (const file of ['notice.css', 'workspace.css', 'editor.css', 'editor.js']) {
     await cp(join(root, 'scripts', file), join(output, 'vendor/ui', file));
 }

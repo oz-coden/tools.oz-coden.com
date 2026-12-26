@@ -88,6 +88,11 @@ function activateLanguage(type) {
         monacoApi.editor.setModelLanguage(models[type], languages[type]);
     }
 }
+// Monaco appends an English accessibility hint during construction. Apply
+// the localized name after creation and before focusing a newly selected file.
+function labelEditor(type) {
+    editor.updateOptions({ ariaLabel: IdeFiles.names[type] + ' のコード編集欄' });
+}
 const editorReady = import(document.getElementById('editor-core').href);
 editorReady.then(monaco => {
     monacoApi = monaco;
@@ -110,6 +115,7 @@ editorReady.then(monaco => {
         fontSize: 14, lineHeight: 22, lineNumbersMinChars: 3, padding: { top: 12 },
         scrollBeyondLastLine: false, wordWrap: 'on'
     });
+    labelEditor(currentFileType);
     function showPosition() {
         const cursor = editor.getPosition();
         if (cursor) position.textContent = cursor.lineNumber + ' 行 ' + cursor.column + ' 列';
@@ -131,6 +137,7 @@ window.switchFile = function (type) {
     document.querySelector('#tab-' + type + ' .file-select').setAttribute('aria-pressed', 'true');
     activateLanguage(type);
     editor.setModel(models[type]);
+    labelEditor(type);
     if (viewStates[type]) editor.restoreViewState(viewStates[type]);
     currentFileType = type;
     editor.focus();

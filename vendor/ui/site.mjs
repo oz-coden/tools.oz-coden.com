@@ -103,7 +103,9 @@ export function sitemapFiles(origin,paths){
 
 // The main build renders PNGs from the same public catalogs as the menus.
 export function cardPath(site,path){
-  if(!['play','tools'].includes(site)||!/^\/(?:[\w-]+\/)*$/.test(path))throw Error('Invalid sharing path')
+  // GitHub Pages keeps its .html URLs. Use a directory for the image only.
+  if(site==='github'&&/^\/[\w-]+\.html$/.test(path))path=path.slice(0,-5)+'/'
+  if(!['play','tools','github'].includes(site)||!/^\/(?:[\w-]+\/)*$/.test(path))throw Error('Invalid sharing path')
   return '/og/'+site+path+'card.png'
 }
 

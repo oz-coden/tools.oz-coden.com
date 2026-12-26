@@ -127,7 +127,7 @@ button:disabled { cursor: default; opacity: .6; }
 .oz-group summary { list-style:none; cursor:pointer; width:44px; height:44px; justify-content:center; color:var(--sub); border-radius:6px }
 .oz-group summary::-webkit-details-marker { display:none }
 .oz-group details[open] summary svg { transform:rotate(180deg) }
-.oz-drop { position:absolute; left:-10px; top:100%; width:235px; max-height:min(65vh,420px); overflow:auto; background:var(--bg); border:1px solid var(--rule); border-radius:10px; box-shadow:0 8px 24px #0002; padding:6px; z-index:20 }
+.oz-drop { position:absolute; overflow-wrap:anywhere; left:-10px; top:100%; width:260px; max-height:min(65vh,540px); overflow:auto; background:var(--bg); border:1px solid var(--rule); border-radius:10px; box-shadow:0 8px 24px #0002; padding:6px; z-index:20 }
 .ui-nav .oz-drop a { padding:0 12px; justify-content:flex-start; border-radius:6px }
 .ui-header .oz-icon { padding:0; background:none; border:0; color:var(--fg); min-width:44px; min-height:44px; border-radius:6px; cursor:pointer; justify-content:center }
 .ui-header .oz-icon:hover,.oz-group summary:hover,.ui-nav .oz-drop a:hover { background:var(--quiet); color:var(--blue); text-decoration:none }
@@ -149,6 +149,11 @@ button:disabled { cursor: default; opacity: .6; }
 .oz-results { max-height:55dvh; overflow:auto; padding:0 8px 8px; overscroll-behavior:contain }
 .oz-results a { color:var(--fg); text-decoration:none; display:block; padding:10px; border-top:1px solid var(--rule); overflow-wrap:anywhere }
 .oz-results a:hover,.oz-results a:focus-visible { background:var(--quiet); outline-offset:-2px }
+.oz-pair { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+.oz-pair a:last-child, .ui-entry .oz-about {
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--blue); min-height: 44px; min-width: 48px; font-size: .875rem;
+}
 .oz-results small { color:var(--blue); margin-right:10px; font-weight:600 }
 .oz-results span { display:block; color:var(--sub); font-size:.86rem; margin-top:3px }
 @media(max-width:990px){
@@ -299,7 +304,7 @@ button:disabled { cursor: default; opacity: .6; }
 }
 .ui-copy:hover { color: var(--blue); background: var(--quiet); }
 .ui-site-footer {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 16px;
     width: min(936px, calc(100% - 48px)); margin: 0 auto; padding: 12px 0 20px;
     border-top: 1px solid var(--rule); color: var(--sub); font-size: .875rem;
 }

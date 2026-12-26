@@ -1,4 +1,5 @@
 /* Copyright (c) 2026 oz-coden. All rights reserved. */
+import {menus} from './menus.mjs'
 // Static markup shared by the directories, tools and error pages.
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -35,13 +36,11 @@ export function header({site,source,home,lang='ja',share=true}) {
     <nav class="ui-nav" aria-label="${t('共通ナビゲーション','Site navigation')}">
       <div class="oz-sections">
       ${menu('home','Home',[
-        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],['blog/',t('ブログ','Blog')],['learn/',t('学ぶ','Learn')],
+        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],['research/papers/',t('論文','Papers')],['blog/',t('ブログ','Blog')],['learn/',t('学ぶ','Learn')],
         ['about/',t('自己紹介','About')],['contact/',t('連絡先','Contact')],['https://github.oz-coden.com/','GitHub Pages'],['https://share.oz-coden.com/','Share']])}
-      ${menu('tools','Tools',[
-        ['webpage-ide/','Web IDE'],['markdown-editor/','Markdown Editor'],['json-visualizer/','JSON Path Visualizer'],
-        ['text-analyzer/',t('文字数カウント','Text Analyzer')],['2d-code-generator/',t('二次元コード','2D Code')],['',t('ツール一覧','All tools')]])}
-      ${menu('play','Play',[['errors/',t('エラー図鑑','Error games')],['awards/',t('実績と称号','Achievements')],['errors/418/',"418 · I'm not a teapot"],['errors/483/',"483 · I'm not a freezer"]])}
-      ${menu('link','Link',[['x','X'],['atcoder','AtCoder'],['atcoder/template','AtCoder Templates'],['github','GitHub ↗']])}
+      ${menu('tools','Tools',[['',t('ツール一覧','All tools')],...menus.tools.map(([path,ja,en])=>[path,t(ja,en)])])}
+      ${menu('play','Play',[['errors/',t('エラー図鑑','Error games')],['awards/',t('実績と称号','Achievements')],...menus.play])}
+      ${menu('link','Link',menus.link)}
       </div>
       <div class="oz-actions">
       <a class="oz-source" href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="${site==='home'?t('GitHub プロフィール','GitHub profile'):t('GitHub でソースコードを開く','Source on GitHub')}">GitHub</a>
@@ -56,13 +55,15 @@ ${share&&site!=='share'?`<button type="button" hidden class="oz-icon" data-page-
   </header>`
 }
 
-export function row({href, title, description, group, color='blue', copy=false}) {
+export function row({href, title, description, group, color='blue', copy=false, words='', recordId, descriptionLang}) {
   if (!['blue','green','orange','violet'].includes(color)) throw Error('Invalid accent')
   const url = esc(href)
-  return `<div class="ui-entry">
-    <a href="${url}" class="ui-item ${copy?'link-card':'tool-card'}" data-color="${color}">
+  const card=copy?'link-card':recordId==null?'tool-card':'entry'
+  const summary=descriptionLang?`<span lang="${esc(descriptionLang)}">${esc(description)}</span>`:esc(description)
+  return `<div class="ui-entry"${words?` data-words="${esc(words)}"`:''}>
+    <a href="${url}" class="ui-item ${card}"${recordId==null?'':` data-id="${esc(recordId)}"`} data-color="${color}">
       <span class="ui-eyebrow">${esc(group)}</span>
-      <h2>${esc(title)}</h2><p>${esc(description)}</p>
+      <h2>${esc(title)}</h2><p>${summary}${recordId==null?'':' <span class="stats"></span>'}</p>
       <span class="ui-arrow" aria-hidden="true">${copy?'↗':'→'}</span>
     </a>
     ${copy ? `<button hidden type="button" class="ui-copy" data-path="${url}" aria-label="${esc(title)} の短縮URLをコピー" title="短縮URLをコピー">
@@ -74,9 +75,36 @@ export function row({href, title, description, group, color='blue', copy=false})
 export function footer(site, current = false, lang = 'ja') {
   const hub = site === 'play' ? '/errors/' : 'https://play.oz-coden.com/errors/'
   return `<footer class="ui-site-footer"><span>© oz-coden</span>
-    ${site==='home'?`<a href="/legal/">${lang==='en'?'Site policy':'このサイトについて'}</a>`:''}
+    <a href="${site==='home'?'':'https://oz-coden.com'}/legal/">${lang==='en'?'Site policy':'このサイトについて'}</a>
+    <a href="${site==='home'?'':'https://oz-coden.com'}/legal/#section-privacy">${lang==='en'?'Privacy':'プライバシー'}</a>
     <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : site==='play'?'エラー図鑑':lang==='en'?'Games & extras':'ゲームと小ネタ'}</a>
   </footer>`
+}
+
+// The main build renders PNGs from the same public catalogs as the menus.
+export function cardPath(site,path){
+  if(!['play','tools'].includes(site)||!/^\/(?:[\w-]+\/)*$/.test(path))throw Error('Invalid sharing path')
+  return '/og/'+site+path+'card.png'
+}
+
+export function directoryTags(site,path,title,description){
+  const url='https://'+site+'.oz-coden.com'+path
+  const tags={type:'website',site_name:'oz-coden',title,description,url,locale:'ja_JP',
+    image:'https://oz-coden.com'+cardPath(site,path),'image:width':1200,'image:height':630,'image:alt':title}
+  return `<link rel="canonical" href="${esc(url)}">
+  ${Object.entries(tags).map(([name,value])=>`<meta property="og:${name}" content="${esc(value)}">`).join('\n  ')}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${esc(tags.image)}">
+  <meta name="twitter:image:alt" content="${esc(title)}">`
+}
+
+export function directoryFilters({name,placeholder,group,choices=[],all,selectId='category'}){
+  return `<div id="filters" hidden>
+    <input type="search" id="query" aria-label="${esc(name)}" placeholder="${esc(placeholder)}">
+    <select id="${esc(selectId)}" aria-label="${esc(group)}"><option value="">${esc(all)}</option>${choices.map(v=>`<option>${esc(v)}</option>`).join('')}</select>
+    <button type="button" class="ui-button" id="reset">クリア</button>
+  </div>
+  <p role="status" id="result"></p>`
 }
 
 export function directory({site,title,description,rows,notice='',filters='',script='',missing=false,hub=false}) {
@@ -91,7 +119,7 @@ export function directory({site,title,description,rows,notice='',filters='',scri
   ${iconLink}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  ${tools && !missing ? '' : '<meta name="robots" content="noindex,follow">'}
+  ${tools && !missing ? directoryTags('tools','/',title,description) : '<meta name="robots" content="noindex,follow">'}
   <meta name="description" content="${esc(missing?heading:description)}">
   <title>${missing?'404':esc(title)} | oz-coden</title>
   <script src="${root}vendor/ui/ui.js"></script>

@@ -10,7 +10,8 @@
       "slug": "dummy-text-generator",
       "title": "ダミーテキストジェネレーター",
       "category": "テキスト",
-      "description": "指定した文字数や回数に合わせてダミー文章を生成。"
+      "description": "指定した文字数や回数に合わせてダミー文章を生成。",
+      "titleEn": "Dummy Text Generator"
     },
     {
       "slug": "json-visualizer",
@@ -34,19 +35,22 @@
       "slug": "text-analyzer",
       "title": "文字数カウント",
       "category": "テキスト",
-      "description": "文字数・行数・段落数・読了時間をまとめて集計。"
+      "description": "文字数・行数・段落数・読了時間をまとめて集計。",
+      "titleEn": "Text Analyzer"
     },
     {
       "slug": "2d-code-generator",
       "title": "二次元コードジェネレーター",
       "category": "画像",
-      "description": "テキストやURLを二次元コードに。PNG・SVG保存と印刷に対応。"
+      "description": "テキストやURLを二次元コードに。PNG・SVG保存と印刷に対応。",
+      "titleEn": "2D Code Generator"
     },
     {
       "slug": "minecraft-datapack-to-kubejs",
       "title": "レシピJSON → KubeJS",
       "category": "開発",
-      "description": "データパックのレシピJSONを、KubeJSスクリプトへ一括変換。"
+      "description": "データパックのレシピJSONを、KubeJSスクリプトへ一括変換。",
+      "titleEn": "Recipe JSON to KubeJS"
     },
     {
       "slug": "markdown-editor",
@@ -58,7 +62,8 @@
       "slug": "diff-merge",
       "title": "テキスト差分比較",
       "category": "テキスト",
-      "description": "左右に貼り付けるか、ファイルをドロップして比較。異なる行と文字を色分けし、編集すると差分を更新します。"
+      "description": "左右に貼り付けるか、ファイルをドロップして比較。異なる行と文字を色分けし、編集すると差分を更新します。",
+      "titleEn": "Text Compare"
     }
   ]
 }

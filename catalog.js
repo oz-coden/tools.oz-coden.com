@@ -3,44 +3,19 @@ const query = document.querySelector('#query');
 const category = document.querySelector('#category');
 const group = card => card.querySelector('.ui-eyebrow').textContent;
 for (const name of new Set(cards.map(group))) category.add(new Option(name, name));
-const normalize = text => text.normalize('NFKC').toLowerCase();
+const { normalize, words, matches } = window.OzUI;
+const searchable = cards.map(card => ({
+    card, category: group(card),
+    text: normalize([card.textContent, card.getAttribute('href'), card.closest('.ui-entry').dataset.words].join(' '))
+}));
 function filter() {
-    const words = normalize(query.value).trim().split(/\s+/);
+    const terms = words(query.value);
     let count = 0;
-    for (const card of cards) {
-        const content = normalize(card.textContent + ' ' + card.getAttribute('href'));
-        card.hidden = Boolean(category.value && group(card) !== category.value) ||
-            !words.every(word => content.includes(word));
+    for (const { card, category: name, text } of searchable) {
+        card.hidden = Boolean(category.value && name !== category.value) || !matches(text, terms);
         if (!card.hidden) count++;
     }
     document.querySelector('#result').textContent = count
         ? count + ' 件のツール' : '該当するツールはありません。検索語や分野を変更してください。';
 }
-function restore() {
-    const params = new URLSearchParams(location.hash.slice(1));
-    query.value = params.get('q') || '';
-    category.value = params.get('group') || '';
-    if (category.selectedIndex < 0) category.selectedIndex = 0;
-    filter();
-}
-function update(push) {
-    filter();
-    if (location.protocol === 'file:') return;
-    const url = new URL(location.href);
-    const params = new URLSearchParams();
-    for (const [key, value] of [['q', query.value], ['group', category.value]]) {
-        if (value) params.set(key, value);
-    }
-    url.hash = params.toString();
-    if (url.href !== location.href) history[push ? 'pushState' : 'replaceState'](null, '', url);
-}
-query.addEventListener('input', () => update(false));
-category.addEventListener('change', () => update(true));
-document.querySelector('#reset').addEventListener('click', () => {
-    query.value = category.value = '';
-    update(true);
-    query.focus();
-});
-window.addEventListener('popstate', restore);
-restore();
-document.querySelector('#filters').hidden = false;
+window.OzUI.bindDirectory(filter);

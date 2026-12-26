@@ -11,6 +11,18 @@
     const readJSON = (name, fallback) => {
         try { return JSON.parse(read(name, 'null')) ?? fallback; } catch (_) { return fallback; }
     };
+    // Only the three allowed display preferences can cross hosts.
+    const shared = location.protocol === 'https:' && /^(?:(?:tools|play|link|share|github)\.)?oz-coden\.com$/.test(location.hostname);
+    function sharedTheme() {
+        if (!shared) return null;
+        try { return document.cookie.match(/(?:^|;\s*)oz-theme=(dark|light|auto)(?:;|$)/)?.[1] ?? null; }
+        catch (_) { return null; }
+    }
+    function saveTheme(value) {
+        if (!shared) return;
+        try { document.cookie = 'oz-theme=' + value + '; Domain=oz-coden.com; Path=/; Max-Age=31536000; Secure; SameSite=Lax'; }
+        catch (_) { /* Local storage and the current page remain usable. */ }
+    }
     const media = matchMedia('(prefers-color-scheme: dark)');
     let preference = 'auto';
     function applyTheme(value) {
@@ -29,6 +41,7 @@
         if (!event.target.matches('select[data-oz-theme]')) return;
         applyTheme(event.target.value);
         write(key, preference);
+        saveTheme(preference);
     });
     async function copyText(text) {
         if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; }
@@ -42,6 +55,13 @@
         finally { input.remove(); }
     }
     const group='.oz-group';
+    const hovered=new WeakSet();
+    // A click immediately after hover confirms the open menu. Subsequent
+    // clicks, touch and keyboard activation use the native details toggle.
+    document.addEventListener('click',e=>{
+      const menu=e.target.closest('.oz-group summary')?.parentElement;
+      if(menu && hovered.delete(menu) && menu.open && e.detail && e.pointerType!=='touch')e.preventDefault();
+    });
     function closeMenus(except){
       for(const d of document.querySelectorAll('.oz-group details[open]')){
         if(!except?.contains(d)) d.open=false;
@@ -51,7 +71,8 @@
       const g=e.target.closest(group);
       if(e.pointerType!=='mouse'||!g||g.contains(e.relatedTarget))return;
       closeMenus(g);
-      g.querySelector('details').open=true;
+      const menu=g.querySelector('details');
+      if(!menu.open){ hovered.add(menu); menu.open=true; }
     });
     document.addEventListener('pointerout',e=>{
       const g=e.target.closest(group);
@@ -65,6 +86,60 @@
       if(d?.contains(document.activeElement)) d.querySelector('summary').focus();
       closeMenus();
     });
+
+    const normalize = text => text.normalize('NFKC').toLowerCase().trim();
+    const words = text => normalize(text).split(/\s+/).filter(Boolean);
+    const matches = (text, terms) => terms.every(term => text.includes(term));
+    // Pair tools by their stable URL, even when two unrelated titles coincide.
+    function searchItems(rows){
+      const byUrl=new Map(rows.map(row=>[row[3],row]));
+      const paired=new Set(), items=[];
+      for(const row of rows){
+        const slug=row[3].match(/^https:\/\/tools\.oz-coden\.com\/([\w-]+)\/$/)?.[1];
+        const intro=slug && byUrl.get('https://oz-coden.com/projects/'+slug+'/');
+        if(intro)paired.add(intro);
+        items.push({row,intro,key:normalize(row[1]),text:normalize(row.concat(intro||[]).join(' '))});
+      }
+      return items.filter(item=>!paired.has(item.row));
+    }
+    function ranked(items,query){
+      const terms=words(query);
+      const score=x=>terms.reduce((n,w)=>n+(x.key===w?5:x.key.includes(w)?2:0),0);
+      const hits=items.filter(x=>matches(x.text,terms));
+      return terms.length ? hits.sort((a,b)=>score(b)-score(a)) : hits;
+    }
+    // Private filter terms stay in the fragment. Category changes can be undone
+    // with Back; typing replaces the current entry rather than adding keystrokes.
+    function bindDirectory(onChange){
+      const root=document.getElementById('filters');
+      const query=root.querySelector('input'), category=root.querySelector('select');
+      function restore(){
+        const params=new URLSearchParams(location.hash.slice(1));
+        query.value=params.get('q')||'';
+        category.value=params.get('group')||'';
+        if(category.selectedIndex<0)category.selectedIndex=0;
+        onChange();
+      }
+      function update(push){
+        onChange();
+        if(location.protocol==='file:')return;
+        const url=new URL(location.href),params=new URLSearchParams();
+        if(query.value)params.set('q',query.value);
+        if(category.value)params.set('group',category.value);
+        url.hash=params.toString();
+        if(url.href!==location.href)history[push?'pushState':'replaceState'](null,'',url);
+      }
+      query.addEventListener('input',()=>update(false));
+      category.addEventListener('change',()=>update(true));
+      root.querySelector('#reset').onclick=()=>{
+        query.value=category.value='';
+        update(true);
+        query.focus();
+      };
+      window.addEventListener('popstate',restore);
+      restore();
+      root.hidden=false;
+    }
 
     let catalog;
     function openSearch(opener){
@@ -91,22 +166,25 @@
       dialog.showModal();
       input.focus();
       status.textContent=t('読み込み中…','Loading…');
-      const normalize=s=>s.normalize('NFKC').toLowerCase().trim();
       let items=[];
       function update(){
-        const words=normalize(input.value).split(/\s+/).filter(Boolean);
-        const hits=items.filter(x=>words.every(w=>x.text.includes(w)));
-        const score=x=>words.reduce((n,w)=>n+(x.key===w?5:x.key.includes(w)?2:0),0);
-        if(words.length)hits.sort((a,b)=>score(b)-score(a));
+        const hits=ranked(items,input.value);
         status.textContent=hits.length?t(hits.length+'件 · 検索語は送信されません',hits.length+' results · Local search'):t('該当なし。別の言葉で検索してください。','No matches. Try another term.');
-        results.replaceChildren(...hits.map(({row:[type,title,summary,url]})=>{
+        results.replaceChildren(...hits.map(({row:[type,title,summary,url],intro})=>{
           const a=document.createElement('a'), tag=document.createElement('small'), desc=document.createElement('span');
           tag.textContent=type;
           desc.textContent=summary;
           a.href=url;
           a.append(tag,title,desc);
           if(location.hostname==='tools.oz-coden.com'){a.target='_blank';a.rel='noopener noreferrer'}
-          return a;
+          if(!intro)return a;
+          const pair=document.createElement('div'),info=a.cloneNode(false);
+          pair.className='oz-pair';
+          info.href=intro[3];
+          info.textContent=t('紹介','About');
+          info.setAttribute('aria-label',title+t('の紹介',' overview'));
+          pair.append(a,info);
+          return pair;
         }));
         results.scrollTop=0;
       }
@@ -117,13 +195,17 @@
         if(e.key==='Escape'){e.preventDefault();dialog.close();return}
         const next=e.key==='ArrowDown', prev=e.key==='ArrowUp';
         if(!next&&!prev)return;
-        if(e.target===input&&next){e.preventDefault();results.firstElementChild?.focus()}
-        else if(results.contains(e.target)){e.preventDefault();(next?e.target.nextElementSibling:e.target.previousElementSibling||input)?.focus()}
+        if(e.target===input&&next){e.preventDefault();results.querySelector('a')?.focus()}
+        else if(results.contains(e.target)){
+          e.preventDefault();
+          const links=[...results.querySelectorAll('a')],index=links.indexOf(e.target);
+          (next?links[index+1]:links[index-1]||input)?.focus();
+        }
       });
       catalog??=fetch('https://oz-coden.com/search-index.json',{credentials:'omit',referrerPolicy:'no-referrer'})
         .then(r=>{if(!r.ok)throw Error();return r.json()});
       catalog.then(rows=>{
-        items=rows.map(row=>({row,key:normalize(row[1]),text:normalize(row.join(' '))}));
+        items=searchItems(rows);
         input.oninput=update;
         update();
       }).catch(()=>{
@@ -155,8 +237,17 @@
       button.timer=setTimeout(()=>{message.textContent=''},3000);
     });
 
-    window.OzUI = Object.freeze({ read, write, readJSON, copyText });
-    applyTheme(read(key));
+    window.OzUI = Object.freeze({ read, write, readJSON, copyText, normalize, words, matches, searchItems, ranked, bindDirectory });
+    const initial = sharedTheme();
+    applyTheme(initial ?? read(key));
+    if (!initial && preference !== 'auto') saveTheme(preference);
+    function refreshTheme(){
+        const value = sharedTheme();
+        if (value && value !== preference) applyTheme(value);
+    }
+    window.addEventListener('pageshow', refreshTheme);
+    window.addEventListener('focus', refreshTheme);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTheme(); });
     document.addEventListener('DOMContentLoaded', () => {
         for (const control of document.querySelectorAll('.ui-theme, [data-oz-open], [data-page-copy]')) control.hidden = false;
         for (const button of document.querySelectorAll('.ui-copy[data-path]')) {
@@ -182,7 +273,7 @@
         }
         applyTheme(preference);
     });
-    window.addEventListener('storage', event => { if (event.key === key || event.key === null) applyTheme(event.newValue); });
+    window.addEventListener('storage', event => { if (event.key === key || event.key === null) applyTheme(sharedTheme() ?? event.newValue); });
   document.addEventListener('click', event => {
     const target = event.target;
     const opener = target.closest('[data-oz-open]');

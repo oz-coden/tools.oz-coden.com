@@ -4,18 +4,20 @@
 
 ## ツール
 
+<!-- catalog:start -->
 | ツール | 用途 |
 | --- | --- |
-| [Web IDE](tools/webpage-ide/) | HTML・CSS・JavaScript の編集、プレビュー、ZIP 保存、下書きの復旧 |
-| [ダミーテキスト](tools/dummy-text-generator/) | 文字数指定、定型文、繰り返し |
-| [JSON Path Visualizer](tools/json-visualizer/) | JSON の構造と値へのアクセス方法の表示 |
-| [Nexus Search](tools/nexus-search/) | 検索条件の組み立て、履歴、ブックマーク |
-| [Random RE Visualizer](tools/random-re-visualizer/) | 正規表現に一致する文字列の生成 |
-| [文字数カウント](tools/text-analyzer/) | 文字・行・段落などの集計 |
-| [二次元コード](tools/2d-code-generator/) | コードの生成、画像保存、印刷 |
-| [レシピ変換](tools/minecraft-datapack-to-kubejs/) | レシピ JSON から KubeJS 用コードへの変換 |
-| [テキスト差分比較](tools/diff-merge/) | 左右のテキストの編集、差分表示、ファイルの読み込みと保存 |
-| [Markdown Editor](tools/markdown-editor/) | 編集、プレビュー、下書き保存とファイル入出力 |
+| [Web IDE](tools/webpage-ide/) | HTML・CSS・JavaScriptを編集して、すぐにプレビュー。 |
+| [ダミーテキストジェネレーター](tools/dummy-text-generator/) | 指定した文字数や回数に合わせてダミー文章を生成。 |
+| [JSON Path Visualizer](tools/json-visualizer/) | JSONの構造とJavaScriptでのアクセスパスを確認。 |
+| [Nexus Search](tools/nexus-search/) | 検索・詳細検索・ブックマークをひとつの画面で。 |
+| [Random RE Visualizer](tools/random-re-visualizer/) | 正規表現に一致するサンプル文字列をランダム生成。 |
+| [文字数カウント](tools/text-analyzer/) | 文字数・行数・段落数・読了時間をまとめて集計。 |
+| [二次元コードジェネレーター](tools/2d-code-generator/) | テキストやURLを二次元コードに。PNG・SVG保存と印刷に対応。 |
+| [レシピJSON → KubeJS](tools/minecraft-datapack-to-kubejs/) | データパックのレシピJSONを、KubeJSスクリプトへ一括変換。 |
+| [Markdown Editor](tools/markdown-editor/) | Markdownを書きながらプレビュー。ファイル保存とブラウザ内の自動保存に対応。 |
+| [テキスト差分比較](tools/diff-merge/) | 左右に貼り付けるか、ファイルをドロップして比較。異なる行と文字を色分けし、編集すると差分を更新します。 |
+<!-- catalog:end -->
 
 一覧では名前、説明、分野、URL の識別名を検索できます。空白区切りの複数語をすべて含む項目を表示し、英字の大小と全角半角を区別しません。検索条件は URL のフラグメントに含まれます。共有時には内容を確認してください。
 
@@ -34,7 +36,8 @@ python3 -m http.server 8000 --directory _site
 
 - tools/ 以下に各ツールの公開対象を置きます。共通 UI は vendor/ui/ からビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
 - 新規追加時は catalog.json に一意の slug、title、category、description を登録し、tools/{slug}/ に index.html と LICENSE を含めます。専用テストは tests/{slug}/ に置きます。
-- catalog.json を変更したら、oz-coden.com のサイト横断検索にも反映します。ツールを増減した場合は作品一覧の紹介と起動リンクも確認してください。
+- 日本語名のツールには英語メニュー用の titleEn も指定できます。`npm run sync:catalog` でこの README の表を再生成できます。
+- サイト全体の同期で、表、共通メニュー、横断検索、作品一覧の紹介と起動リンクを更新します。共有画像はメインサイトのビルドで生成するため、その更新を先に公開します。
 - npm run check は静的サイト生成、専用テスト、一覧とツールを横断するブラウザテストを実行します。テスト結果は test-results/ に出力します。
 - npm run vendor は Markdown 用の marked と DOMPurify をロック済みパッケージから更新します。ライセンスも確認してください。
 - origins.json には移行元のコミットを記録しています。旧リポジトリへの変更は自動で取り込みません。

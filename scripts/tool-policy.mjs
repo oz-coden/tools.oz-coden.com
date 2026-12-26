@@ -1,5 +1,5 @@
 // The deployed zone uses automatic injection. No analytics tag or token in this build.
-import {crumbs} from '../vendor/ui/site.mjs'
+import {crumbs,directoryTags} from '../vendor/ui/site.mjs'
 const beacon = 'https://static.cloudflareinsights.com/beacon.min.js'
 const endpoint = 'https://tools.oz-coden.com/cdn-cgi/rum'
 const escape = value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -76,6 +76,7 @@ export function toolPage(html, tool, recovery) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="${description}">
+    ${recovery ? '<meta name="robots" content="noindex">' : directoryTags('tools','/'+tool.slug+'/',tool.title,tool.description)}
     <title>${title} | oz-coden tools</title>
     ${securityMeta(policy)}
     <script src="../vendor/ui/ui.js"></script>

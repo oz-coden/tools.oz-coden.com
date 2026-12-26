@@ -75,7 +75,11 @@ const server = siteServer();
                     if (reference) assert.deepEqual(metrics,reference);
                     reference=metrics;
                     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-                    const hub = page.locator('.ui-site-footer a');
+                    const footer = page.locator('.ui-site-footer');
+                    assert.deepEqual(await footer.locator('a').evaluateAll(links=>links.map(a=>a.href)),[
+                        'https://oz-coden.com/legal/', 'https://oz-coden.com/legal/#section-privacy', 'https://play.oz-coden.com/errors/'
+                    ]);
+                    const hub = footer.locator('a[href="https://play.oz-coden.com/errors/"]');
                     assert.equal(await hub.count(),1);
                     assert.equal(await hub.innerText(),'ゲームと小ネタ');
                     assert.equal(await hub.getAttribute('href'),'https://play.oz-coden.com/errors/');
@@ -394,7 +398,7 @@ const server = siteServer();
                 assert.equal(await page.locator('.ui-brand').getAttribute('href'),'https://oz-coden.com/');
                 assert.equal(await nav.getByText('Play',{exact:true}).getAttribute('href'),'https://play.oz-coden.com/');
                 assert.equal(await nav.getByText('Tools',{exact:true}).evaluate(a => a.href), base + '/');
-                assert.equal(await nav.getByText('GitHub',{exact:true}).evaluate(a => a.href),
+                assert.equal(await nav.locator('a.oz-source').evaluate(a => a.href),
                     'https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/' + tool.slug);
             }
         });

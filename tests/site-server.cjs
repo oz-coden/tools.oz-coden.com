@@ -1,3 +1,4 @@
+const { gzipSync } = require('node:zlib');
 const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
@@ -10,7 +11,7 @@ const types = {
     '.ttf': 'font/ttf'
 };
 function siteServer() {
-    return createServer(async (req, res) => {
+    const server = createServer(async (req, res) => {
         let pathname;
         try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
         catch { return res.writeHead(400).end(); }
@@ -19,6 +20,7 @@ function siteServer() {
         if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
         try {
             const data = await readFile(file);
+            server.emit('asset', pathname, data);
             res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
             res.end(data);
         } catch (error) {
@@ -26,5 +28,24 @@ function siteServer() {
             res.writeHead(missing ? 404 : 500).end();
         }
     });
+    return server;
 }
-module.exports = { siteServer, root };
+
+// Count each requested Monaco file once, including imports inside workers.
+// This estimates a warm cache across tab changes, not elapsed time or wire bytes.
+function trackMonaco(server) {
+    const assets = new Map();
+    function record(pathname, data) {
+        if (pathname.startsWith('/vendor/monaco/')) assets.set(pathname, data);
+    }
+    server.on('asset', record);
+    return {
+        report(stage) {
+            let bytes = 0;
+            for (const data of assets.values()) bytes += gzipSync(data).length;
+            console.log('Monaco', stage, bytes, 'gzip bytes');
+        },
+        stop() { server.off('asset', record); }
+    };
+}
+module.exports = { siteServer, root, trackMonaco };

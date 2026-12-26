@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const {readFile} = require('node:fs/promises');
 const {chromium} = require('playwright');
-const {siteServer} = require('../site-server.cjs');
+const {siteServer, trackMonaco} = require('../site-server.cjs');
 
 (async () => {
     const server = siteServer();
@@ -14,10 +14,25 @@ const {siteServer} = require('../site-server.cjs');
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()); });
+        const assets = trackMonaco(server);
         await page.goto('http://127.0.0.1:' + server.address().port + '/diff-merge/');
         const named = side => page.getByRole('textbox', {name:side+'のテキスト', exact:true});
         await named('左').focus();
         assert(await named('右').count() === 1);
+        assets.report('diff');
+        assets.stop();
+        const actions = await page.evaluate(async () => {
+            const monaco = await editorReady;
+            return monaco.editor.getDiffEditors()[0].getOriginalEditor().getSupportedActions().map(action => action.id);
+        });
+        for (const id of ['actions.find', 'editor.action.quickCommand', 'editor.action.toggleHighContrast']) {
+            assert.ok(actions.includes(id), id);
+        }
+        await page.keyboard.press('Control+f');
+        await page.locator('.original .find-widget.visible').waitFor();
+        assert.ok(await page.evaluate(() => Array.from(document.fonts).some(font => font.family === 'codicon')));
+        await page.keyboard.press('Escape');
+        await named('左').focus();
         await page.keyboard.insertText('日本語');
         await page.locator('#editor').evaluate(el => {
             const dataTransfer = new DataTransfer();
@@ -40,7 +55,7 @@ const {siteServer} = require('../site-server.cjs');
         await page.reload();
         await page.locator('#panes .pane').first().waitFor();
         const view = name => page.locator('button[data-view="' + name + '"]');
-        const values = () => page.evaluate(() => monaco.editor.getModels().map(model => model.getValue()));
+        const values = () => page.evaluate(async () => (await editorReady).editor.getModels().map(model => model.getValue()));
         await page.locator('[data-oz-theme]').selectOption('dark');
         await page.locator('#editor .monaco-editor.vs-dark').first().waitFor();
         await view('right').click();
@@ -70,11 +85,12 @@ const {siteServer} = require('../site-server.cjs');
         await view('left').click();
         await input.focus();
         await page.keyboard.press('Control+z');
-        await page.waitForFunction(() => monaco.editor.getModels()[0].getValue() === '');
+        await page.waitForFunction(async () => (await editorReady).editor.getModels()[0].getValue() === '');
         assert.deepEqual(await values(), ['', 'right']);
         await page.click('#next');
         assert.equal(await view('split').getAttribute('aria-pressed'), 'true');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        assert.ok(page.workers().every(w => !/(css|ts|html)\.worker-/.test(w.url())));
         assert.deepEqual(errors, []);
     } finally {
         await browser?.close();

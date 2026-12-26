@@ -31,8 +31,8 @@
         </div>
         <p class="ui-note" id="image-notice"><!-- DATA_WARNING --></p>
         <div id="workspace" class="workspace" data-view="split">
-            <section id="editor-panel" class="editor-panel" aria-labelledby="editor-heading">
-                <div class="pane-heading"><h2 id="editor-heading"><label for="markdown-input">Markdown</label></h2><span class="pane-note">Ctrl / ⌘ + S で保存</span></div>
+            <section id="editor-panel" class="tool-pane editor-panel" aria-labelledby="editor-heading">
+                <div class="tool-bar pane-heading"><h2 class="tool-title" id="editor-heading"><!-- TOOL_ICON edit --><label for="markdown-input">Markdown</label></h2><span class="pane-note">Ctrl / ⌘ + S で保存</span></div>
                 <div class="format-toolbar" role="group" aria-label="書式を挿入">
                     <button type="button" data-format="heading" title="見出しを挿入">H2</button>
                     <button type="button" data-format="bold" title="太字を挿入 (Ctrl / ⌘ + B)"><strong>B</strong><span class="sr-only"> 太字</span></button>
@@ -47,8 +47,8 @@
                 <textarea id="markdown-input" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="# ここから書き始めよう" aria-describedby="editor-help"></textarea>
                 <div class="pane-footer"><span id="counts">0文字 · 0行</span><span id="save-status" role="status">このブラウザに自動保存</span></div>
             </section>
-            <section id="preview-panel" class="preview-panel" aria-labelledby="preview-heading">
-                <div class="pane-heading"><h2 id="preview-heading">プレビュー</h2><span class="pane-note">GitHub風のMarkdown</span></div>
+            <section id="preview-panel" class="tool-pane preview-panel" aria-labelledby="preview-heading">
+                <div class="tool-bar pane-heading"><h2 class="tool-title" id="preview-heading"><!-- TOOL_ICON preview -->プレビュー</h2><span class="pane-note">GitHub風のMarkdown</span></div>
                 <iframe id="preview" title="Markdownのプレビュー" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
                 <div class="pane-footer"><span id="render-status" role="status">プレビューを準備しています…</span></div>
             </section>

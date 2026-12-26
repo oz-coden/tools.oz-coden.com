@@ -1,1 +1,2 @@
-.ui-main textarea { margin-top: 16px; min-height: 180px; font: 14px/1.7 ui-monospace, Consolas, monospace; }
+.ui-main textarea { font: .9375rem/1.7 var(--tool-mono); }
+@media (max-width: 640px) { .ui-main textarea { font-size: 1rem; } }

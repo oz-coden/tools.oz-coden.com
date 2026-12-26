@@ -70,7 +70,7 @@ function drawSources() {
         code.setAttribute('aria-label', source.name + 'の変換結果');
         const download = document.createElement('button');
         download.type = 'button';
-        download.className = 'btn-copy';
+        download.className = 'ui-button';
         download.textContent = '個別に保存';
         download.disabled = true;
         download.addEventListener('click', () => {

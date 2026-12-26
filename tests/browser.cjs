@@ -100,11 +100,11 @@ const server = siteServer();
         });
         await check('all tools and recovery share one versioned UI directory', async () => {
             const routes = catalog.tools.map(({slug}) => slug + '/index.html');
-            for (const file of ['ui.js', 'ui.css', 'notice.css']) {
+            for (const file of ['ui.js', 'ui.css', 'notice.css', 'workspace.css']) {
                 const asset = '/vendor/ui/' + file;
                 const hash = createHash('sha256').update(await readFile(path.join(root, asset))).digest('hex').slice(0, 12);
                 for (const route of [...routes, 'webpage-ide/recovery.html', 'index.html', '404.html']) {
-                    if (file === 'notice.css' && !route.includes('/')) continue;
+                    if (['notice.css', 'workspace.css'].includes(file) && !route.includes('/')) continue;
                     const html = await readFile(path.join(root, route), 'utf8');
                     const urls = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
                         .map(match => new URL(match[1], base + '/' + route))
@@ -405,15 +405,34 @@ const server = siteServer();
                 await page.waitForFunction(value => document.documentElement.dataset.theme === value, colorScheme);
             }
             await theme.selectOption('dark');
-            const routes = ['', ...catalog.tools.map(tool => tool.slug + '/')];
-            for (const width of [1280, 390, 320]) {
+            const routes = ['', ...catalog.tools.map(tool => tool.slug + '/'), 'webpage-ide/recovery.html'];
+            for (const width of [1280, 901, 768, 390, 320]) {
                 await page.setViewportSize({ width, height: 900 });
                 for (const route of routes) {
                     await page.goto(base + '/' + route);
                     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
                     assert.equal(await page.locator('.ui-header').count(), 1);
                     assert.equal(await page.getByRole('navigation', { name: '共通ナビゲーション' }).count(), 1);
+                    if (route === 'diff-merge/') await page.locator('#panes .pane').first().waitFor();
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, route + ' overflow at ' + width);
+                    if (!route) continue;
+                    const issues = await page.evaluate(() => {
+                        const problems = [];
+                        if (!document.querySelector('main .tool-title .tool-icon[aria-hidden="true"]')) problems.push('missing heading');
+                        for (const el of document.querySelectorAll('main :is(.ui-button, .file-select, .download-btn, .view-button, .format-toolbar button)')) {
+                            if (!el.offsetWidth) continue;
+                            if (el.offsetWidth < 44 || el.offsetHeight < 44) problems.push('small control ' + (el.id || el.textContent));
+                            if (el.scrollWidth > el.clientWidth + 1) problems.push('clipped ' + (el.id || el.textContent));
+                        }
+                        for (const grid of document.querySelectorAll('main .tool-grid')) {
+                            const [first, second] = Array.from(grid.children, n => n.getBoundingClientRect());
+                            if (innerWidth > 900 ? second.left < first.right || second.top !== first.top : second.top < first.bottom) {
+                                problems.push('panel order');
+                            }
+                        }
+                        return problems;
+                    });
+                    assert.deepEqual(issues, [], route + ' at ' + width + ': ' + issues.join(', '));
                 }
             }
             await page.goto(base);

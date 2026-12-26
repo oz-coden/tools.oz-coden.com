@@ -213,6 +213,21 @@
         status.textContent=t('検索データを取得できません。閉じて再度お試しください。','Search unavailable. Close and try again.');
       });
     }
+    // Rebuild instead of copying arbitrary query strings or search fragments.
+    function pageUrl(anchor=location.hash.slice(1)){
+      const url=new URL(location.href);
+      url.hash=url.search='';
+      if(location.hostname==='play.oz-coden.com'&&new URLSearchParams(location.search).get('mode')==='expert')url.search='?mode=expert';
+      if(location.hostname==='oz-coden.com'){
+        if(url.pathname.startsWith('/research/')&&document.querySelector('[data-language]')){
+          const lang=document.documentElement.lang;
+          if(lang==='ja'||lang==='en')url.searchParams.set('lang',lang);
+        }
+        if(/^(?:citation|(?:part|section|obj|term|source)-[a-z0-9-]+)$/.test(anchor)
+            &&document.getElementById(anchor))url.hash=anchor;
+      }
+      return url.href;
+    }
     document.addEventListener('click',async e=>{
       const search=e.target.closest('.oz-find');
       if(search&&!document.querySelector('script[src^="/_share/mine.js"]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
@@ -223,21 +238,16 @@
       const button=e.target.closest('[data-page-copy]');
       if(!button)return;
       const message=button.nextElementSibling;
-      const url=new URL(location.href);
-      url.hash=url.search='';
-      if(location.hostname==='play.oz-coden.com'&&new URLSearchParams(location.search).get('mode')==='expert')url.search='?mode=expert';
-      const anchor=location.hash.slice(1);
-      if(location.hostname==='oz-coden.com'&&/^(?:citation|(?:part|section|obj|term|source)-[a-z0-9-]+)$/.test(anchor)
-          &&document.getElementById(anchor))url.hash=location.hash;
+      const url=pageUrl();
       clearTimeout(button.timer);
       try{
-        await copyText(url.href);
+        await copyText(url);
         message.textContent=document.documentElement.lang==='en'?'URL copied':'URLをコピーしました';
-      }catch{message.textContent=url.href}
+      }catch{message.textContent=url}
       button.timer=setTimeout(()=>{message.textContent=''},3000);
     });
 
-    window.OzUI = Object.freeze({ read, write, readJSON, copyText, normalize, words, matches, searchItems, ranked, bindDirectory });
+    window.OzUI = Object.freeze({ read, write, readJSON, copyText, pageUrl, normalize, words, matches, searchItems, ranked, bindDirectory });
     const initial = sharedTheme();
     applyTheme(initial ?? read(key));
     if (!initial && preference !== 'auto') saveTheme(preference);

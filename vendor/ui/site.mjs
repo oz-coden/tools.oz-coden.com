@@ -81,6 +81,22 @@ export function footer(site, current = false, lang = 'ja') {
   </footer>`
 }
 
+// Only canonical public routes are supplied by the page generators.
+export function sitemapFiles(origin,paths){
+  const base=new URL(origin)
+  if(base.protocol!=='https:'||base.origin!==origin)throw Error('Expected HTTPS origin')
+  const routes=[...new Set(paths)]
+  if(!routes.length)throw Error('Empty sitemap')
+  const urls=routes.map(path=>{
+    if(!/^\/(?:[a-z0-9_-]+\/)*$/.test(path))throw Error('Invalid canonical route: '+path)
+    return '<url><loc>'+esc(origin+path)+'</loc></url>'
+  })
+  return {
+    'sitemap.xml':'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.join('')+'</urlset>\n',
+    'robots.txt':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n'
+  }
+}
+
 // The main build renders PNGs from the same public catalogs as the menus.
 export function cardPath(site,path){
   if(!['play','tools'].includes(site)||!/^\/(?:[\w-]+\/)*$/.test(path))throw Error('Invalid sharing path')

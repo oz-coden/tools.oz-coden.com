@@ -1,6 +1,6 @@
 import { toolIcons } from './tool-icons.mjs';
 import { securityMeta, toolPage } from './tool-policy.mjs';
-import { iconLink, header, directory, directoryFilters, row, footer } from '../vendor/ui/site.mjs';
+import { iconLink, header, directory, directoryFilters, row, footer, sitemapFiles } from '../vendor/ui/site.mjs';
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -105,6 +105,10 @@ await versionAssets(output);
 // Keep automatic analytics and other HTML transforms out of the sandbox runner.
 await writeFile(join(output,'_headers'),'/webpage-ide/runner*\n  Cache-Control: public, no-transform, max-age=0, must-revalidate\n  Referrer-Policy: no-referrer\n');
 await writeFile(join(output, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
+const routes = ['/', ...catalog.tools.map(({slug}) => '/' + slug + '/')];
+for (const [name, body] of Object.entries(sitemapFiles('https://tools.oz-coden.com', routes))) {
+    await writeFile(join(output, name), body);
+}
 await writeFile(join(output, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
 console.log(`Prepared ${catalog.tools.length} static tools in ${output}`);
 

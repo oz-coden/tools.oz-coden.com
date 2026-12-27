@@ -195,13 +195,17 @@ button:disabled { cursor: default; opacity: .6; }
  .oz-actions { grid-area:1 / 2; justify-self:end }
  .oz-sections { grid-area:2 / 1 / 3 / 3; justify-content:space-between; gap:0; position:relative }
  .oz-group { position:static }
- .oz-group > a { min-width:24px }
  .oz-sections { flex-wrap:wrap }
- .oz-group summary { width:clamp(24px,20vw - 42px,var(--ui-control-height)) }
+ .oz-group summary { width:var(--ui-control-height) }
  .oz-group .oz-drop { left:0; width:100%; top:100% }
  .ui-header .ui-theme select { opacity:0; position:absolute; inset:0; width:100% }
  .ui-header .ui-theme svg { left:12px }
  .oz-message:not(:empty) { z-index:22 }
+}
+@media(max-width:500px){
+ .oz-sections { display:grid; grid-template-columns:repeat(5,1fr) }
+ .oz-group { flex-direction:column }
+ .oz-group > a,.oz-group details,.oz-group summary { width:100% }
 }
 @media(max-width:360px){ .ui-header { padding-inline:8px } }
 @media print { .ui-header,.oz-search,.oz-trail {display:none!important} }

@@ -1,10 +1,7 @@
 /* Tool pages share the site's palette and controls. Keep these rules out of the
    site directory, Monaco's input elements and the isolated HTML previews. */
 :root {
-    --tool-gap: 20px;
     --tool-pad: clamp(16px, 2vw, 24px);
-    --tool-control: var(--ui-control-height);
-    --tool-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 @media screen {
     .ui-main { width: min(1248px, 100%); padding-top: 20px; }
@@ -12,18 +9,16 @@
     .ui-heading h1 { margin: 0 0 6px; }
     .ui-description { max-width: 52em; text-wrap: balance; }
     .ui-panel { padding: var(--tool-pad); }
-    .ui-panel + .ui-panel { margin-top: var(--tool-gap); }
     :is(.tool-grid, .ui-stack, .ui-row) > .ui-panel { margin-top: 0; }
 }
 .tool-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: var(--tool-gap);
+    gap: var(--ui-panel-gap);
 }
 .tool-grid > * { min-width: 0; }
-.tool-grid + .ui-panel { margin-top: var(--tool-gap); }
-.ui-stack { gap: var(--tool-gap); }
+.tool-grid + .ui-panel { margin-top: var(--ui-panel-gap); }
 .ui-row { gap: 16px; }
 .ui-row > * { min-width: 0; }
 .ui-main .tool-title {
@@ -31,7 +26,7 @@
     align-items: center;
     gap: 9px;
     margin: 0 0 16px;
-    font-size: 1rem;
+    font-size: var(--ui-body);
     font-weight: 700;
     line-height: 1.5;
 }
@@ -39,18 +34,20 @@
 .tool-title label { font: inherit; margin: 0; }
 .ui-between > .tool-title, .ui-between > label, .ui-between > .ui-note { margin: 0; }
 .ui-panel > .ui-between:first-child:not(:only-child) { margin-bottom: 16px; }
-.ui-panel :where(.ui-note, .ui-status) { font-size: .875rem; line-height: 1.7; margin: 10px 0 0; overflow-wrap: anywhere; }
+.ui-panel :where(.ui-note, .ui-status) { font-size: var(--ui-caption); line-height: 1.7; margin: 10px 0 0; overflow-wrap: anywhere; }
 .ui-status:empty, .ui-note:empty { margin: 0; }
 .ui-panel textarea { display: block; }
-.ui-panel :where(input[type="text"], input[type="search"], input[type="number"], select),
-.ui-dialog input { min-height: var(--tool-control); padding-block: 8px; line-height: 1.5; }
-.ui-panel input[type="file"]:not([hidden]) { display: block; width: 100%; min-width: 0; font-size: .875rem; color: var(--sub); }
+.ui-main textarea.ui-code-input { font:var(--ui-code); }
+@media (max-width:900px) {
+    .ui-main textarea.ui-code-input { font-size:var(--ui-body); }
+}
+.ui-panel input[type="file"]:not([hidden]) { display: block; width: 100%; min-width: 0; font-size: var(--ui-caption); color: var(--sub); }
 .ui-panel input[type="file"]::file-selector-button {
     margin-right: 10px;
     font: inherit;
     font-weight: 650;
     padding: 8px 12px;
-    min-height: var(--tool-control);
+    min-height: var(--ui-control-height);
     border: 1px solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     color: var(--fg);
@@ -60,7 +57,6 @@
 .ui-panel input[type="file"]::file-selector-button:hover { background: var(--quiet); }
 .ui-panel :where(input, textarea, select):focus-visible, .ui-dialog input:focus-visible { outline-offset: 2px; }
 .ui-panel input[type="checkbox"], .tool-bar input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--blue); flex: none; }
-.ui-button:disabled { cursor: not-allowed; opacity: .55; }
 .tool-actions { margin-top: 16px; }
 .tool-output {
     margin: 0;
@@ -68,7 +64,7 @@
     background: var(--bg);
     border: 1px solid var(--rule);
     border-radius: var(--ui-radius);
-    font: .9375rem/1.7 var(--tool-mono);
+    font: var(--ui-code);
     overflow: auto;
 }
 .tool-bar {
@@ -86,7 +82,7 @@
     .tool-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-    :root { --tool-gap: 16px; }
+    :root { --ui-panel-gap: 16px; }
     .ui-main { padding-top: 12px; }
     .ui-heading { margin-bottom: 16px; }
     .ui-actions { gap: 8px; }

@@ -1,6 +1,6 @@
 #qr-input { min-height: 190px; }
 .qr-options { margin-top: 16px; }
-.qr-preview { display: grid; place-items: center; min-height: 300px; padding: 16px; border: 1px solid var(--c-border); border-radius: 8px; background: #fff; color: #586275; text-align: center; }
+.qr-preview { display: grid; place-items: center; min-height: 300px; padding: 16px; border: 1px solid var(--c-border); border-radius: var(--ui-radius); background: #fff; color: #586275; text-align: center; }
 .qr-preview:has(#empty-preview) { background: var(--bg); color: var(--sub); }
 .qr-preview svg { display: block; width: min(100%, 320px); height: auto; }
 .qr-preview p { margin: 0; line-height: 1.8; }

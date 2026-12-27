@@ -8,8 +8,8 @@
 .val-number { color: var(--val-number); }
 .val-boolean { color: var(--val-boolean); }
 .file-label { margin-top: 20px; }
-#jsonInput, #outputArea { height: clamp(280px, 42dvh, 520px); font: .9375rem/1.7 var(--tool-mono); }
+#jsonInput, #outputArea { height: clamp(280px, 42dvh, 520px); }
 #outputArea { white-space: pre; }
 @media (max-width: 900px) {
-    #jsonInput, #outputArea { height: 320px; font-size: 1rem; }
+    #jsonInput, #outputArea { height: 320px; font-size: var(--ui-body); }
 }

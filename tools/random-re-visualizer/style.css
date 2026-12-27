@@ -1,9 +1,9 @@
 .regex-inputs { display: grid; grid-template-columns: minmax(0, 1fr) 5em; gap: 12px; }
 .regex-inputs > div { min-width: 0; }
-.regex-inputs input, code { font-family: var(--tool-mono); }
+.regex-inputs input, code { font-family: var(--ui-mono); }
 #output-area { min-height: calc(5lh + 26px); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 400px) { .regex-inputs { grid-template-columns: minmax(0, 1fr); } }
 .guide-table { overflow: auto; }
-table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+table { border-collapse: collapse; width: 100%; font-size: var(--ui-caption); }
 th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--c-border); }
 th { color: var(--c-text-sub); }

@@ -96,7 +96,7 @@
       const paired=new Set(), items=[];
       for(const row of rows){
         const slug=row[3].match(/^https:\/\/tools\.oz-coden\.com\/([\w-]+)\/$/)?.[1];
-        const intro=slug && byUrl.get('https://oz-coden.com/projects/'+slug+'/');
+        const intro=slug && (byUrl.get('https://oz-coden.com/projects/'+slug+'/')||byUrl.get('https://oz-coden.com/en/projects/'+slug+'/'));
         if(intro)paired.add(intro);
         // The optional English preview holds the translated group, title and summary.
         const titles=[row[1],row[5]?.[1]].filter(Boolean).map(normalize);
@@ -161,23 +161,6 @@
       root.hidden=false;
     }
 
-    // Only pages with a translated view accept a language preference. Papers
-    // use separate paths, and unrelated sites keep their original links.
-    let translated;
-    function localizeLinks(root){
-      const script=document.querySelector('script[data-translated]');
-      if(!script)return;
-      translated??=new Set(script.dataset.translated.split(' '));
-      const lang=document.documentElement.lang;
-      for(const a of root.querySelectorAll('a[href]')){
-        if(a.getAttribute('href').startsWith('#'))continue;
-        const url=new URL(a.href);
-        if(url.origin!==location.origin||!translated.has(url.pathname))continue;
-        url.searchParams.set('lang',lang);
-        a.href=url.href;
-      }
-    }
-
     // A publication catalog can outlive a deployment of the main search index.
     const hasPapers=document.currentScript?.hasAttribute('data-paper-search');
     async function readCatalog(url){
@@ -207,9 +190,9 @@
       return {rows:local.value.concat(other)};
     }
     function resultUrl(row,en){
-      if(!hasPapers||!row[5]||!row[3].startsWith('https://oz-coden.com/'))return row[3];
+      if(!en||!row[5]||row[6]==='summary'||!row[3].startsWith('https://oz-coden.com/'))return row[3];
       const url=new URL(row[3]);
-      url.searchParams.set('lang',en?'en':'ja');
+      url.pathname='/en'+url.pathname;
       return url.href;
     }
     let catalog;
@@ -246,7 +229,8 @@
           const [type,title,summary]=en&&row[5]?row[5]:row;
           const url=resultUrl(row,en);
           const a=document.createElement('a'), tag=document.createElement('small'), desc=document.createElement('span');
-          tag.textContent=type;
+          tag.textContent=en&&row[3].startsWith('https://oz-coden.com/')&&(!row[5]||row[6]==='summary')
+            ?type+' · Japanese only':type;
           desc.textContent=summary;
           a.href=url;
           a.append(tag,title,desc);
@@ -260,7 +244,6 @@
           pair.append(a,info);
           return pair;
         }));
-        localizeLinks(results);
         results.scrollTop=0;
       }
       dialog.querySelector('form').onsubmit=e=>{e.preventDefault();results.querySelector('a')?.click()};
@@ -295,10 +278,6 @@
       url.hash=url.search='';
       if(location.hostname==='play.oz-coden.com'&&new URLSearchParams(location.search).get('mode')==='expert')url.search='?mode=expert';
       if(['oz-coden.com','papers.oz-coden.com'].includes(location.hostname)){
-        if(document.querySelector('[data-language]')){
-          const lang=document.documentElement.lang;
-          if(lang==='ja'||lang==='en')url.searchParams.set('lang',lang);
-        }
         if(/^(?:citation|(?:part|section|obj|term|source)-[a-z0-9-]+)$/.test(anchor)
             &&document.getElementById(anchor))url.hash=anchor;
       }
@@ -335,7 +314,7 @@
       button.timer=setTimeout(()=>{message.textContent=''},3000);
     });
 
-    window.OzUI = Object.freeze({ read, write, readJSON, copyText, pageUrl, localizeLinks, normalize, words, matches, searchItems, ranked, bindDirectory });
+    window.OzUI = Object.freeze({ read, write, readJSON, copyText, pageUrl, normalize, words, matches, searchItems, ranked, bindDirectory });
     const initial = sharedTheme();
     applyTheme(initial ?? read(key));
     if (!initial && preference !== 'auto') saveTheme(preference);

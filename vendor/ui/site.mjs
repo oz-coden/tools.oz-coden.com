@@ -12,8 +12,9 @@ export const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 
 export const iconLink = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(favicon)}">`
 
 const origin='https://oz-coden.com/'
+const rootFor=lang=>lang==='en'?origin+'en/':origin
 export function crumbs(items,lang='ja'){
-  return `<nav class="oz-trail" aria-label="${lang==='en'?'Breadcrumb':'パンくず'}">${[[origin,'Home'],...items].map(([url,label])=>url?`<a href="${esc(url)}">${esc(label)}</a>`:`<span aria-current="page">${esc(label)}</span>`).join('<i aria-hidden="true">/</i>')}</nav>`
+  return `<nav class="oz-trail" aria-label="${lang==='en'?'Breadcrumb':'パンくず'}">${[[rootFor(lang),'Home'],...items].map(([url,label])=>url?`<a href="${esc(url)}">${esc(label)}</a>`:`<span aria-current="page">${esc(label)}</span>`).join('<i aria-hidden="true">/</i>')}</nav>`
 }
 
 const mainId='oz-main'
@@ -23,8 +24,8 @@ export function header({site,source,home,lang='ja',share=true}) {
   const en=lang==='en'
   const t=(ja,english)=>en?english:ja
   const menu=(id,label,items)=>{
-    const base=id==='home'?origin:`https://${id}.oz-coden.com/`
-    const url=site===id&&home?home:base
+    const base=id==='home'?rootFor(lang):`https://${id}.oz-coden.com/`
+    const url=site===id&&home?(site==='home'&&en?'/en/':home):base
     return `<div class="oz-group"><a href="${esc(url)}"${site===id?' aria-current="true"':''}>${label}</a>
       <details><summary aria-label="${label}${t(' のメニュー',' menu')}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></summary>
       <div class="oz-drop">${items.map(([path,name])=>`<a href="${esc(new URL(path,base).href)}">${esc(name)}</a>`).join('')}</div></details></div>`
@@ -34,13 +35,13 @@ export function header({site,source,home,lang='ja',share=true}) {
   const copy=t('ページのURLをコピー','Copy page URL')
   return `<a class="oz-skip" href="#${mainId}">${t('本文へ移動','Skip to main content')}</a>
   <header class="ui-header">
-    <a class="ui-brand" href="https://oz-coden.com/" aria-label="oz-coden">
+    <a class="ui-brand" href="${rootFor(lang)}" aria-label="oz-coden">
       <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">${monogram()}</svg><span>oz-coden</span>
     </a>
     <nav class="ui-nav" aria-label="${t('共通ナビゲーション','Site navigation')}">
       <div class="oz-sections">
       ${menu('home','Home',[
-        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],['blog/',t('ブログ','Blog')],['learn/',t('学ぶ','Learn')],
+        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],[origin+'blog/',t('ブログ','Blog (JA)')],['learn/',t('学ぶ','Learn')],
         ['about/',t('自己紹介','About')],['contact/',t('連絡先','Contact')],['https://github.oz-coden.com/','GitHub Pages'],['https://share.oz-coden.com/','Share']])}
       ${menu('papers','Papers',[['en/','English'],['ja/',t('日本語','Japanese')]])}
       ${menu('tools','Tools',[['',t('ツール一覧','All tools')],...menus.tools.map(([path,ja,en])=>[path,t(ja,en)])])}
@@ -49,7 +50,7 @@ export function header({site,source,home,lang='ja',share=true}) {
       </div>
       <div class="oz-actions">
       <a class="oz-source" href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="${site==='home'?t('GitHub プロフィール','GitHub profile'):t('GitHub でソースコードを開く','Source on GitHub')}">GitHub</a>
-      <a class="oz-icon oz-find" href="https://oz-coden.com/search/"${site==='tools'?' target="_blank" rel="noopener noreferrer"':''} aria-label="${search}" title="${search}">${icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')}<span>${t('検索','Search')}</span></a>
+      <a class="oz-icon oz-find" href="${rootFor(lang)}search/"${site==='tools'?' target="_blank" rel="noopener noreferrer"':''} aria-label="${search}" title="${search}">${icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')}<span>${t('検索','Search')}</span></a>
 ${share&&site!=='share'?`<button type="button" hidden class="oz-icon" data-page-copy aria-label="${copy}" title="${copy}">${icon('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/>')}</button><span class="oz-message" aria-live="polite"></span>`:''}
 
       <label class="ui-theme" hidden>
@@ -80,8 +81,8 @@ export function row({href, title, description, group, color='blue', copy=false, 
 export function footer(site, current = false, lang = 'ja') {
   const hub = site === 'play' ? '/errors/' : 'https://play.oz-coden.com/errors/'
   return `<footer class="ui-site-footer"><span>© oz-coden</span>
-    <a href="${site==='home'?'':'https://oz-coden.com'}/legal/">${lang==='en'?'Site policy':'このサイトについて'}</a>
-    <a href="${site==='home'?'':'https://oz-coden.com'}/legal/#section-privacy">${lang==='en'?'Privacy':'プライバシー'}</a>
+    <a href="${site==='home'?(lang==='en'?'/en/':'/'):rootFor(lang)}legal/">${lang==='en'?'Site policy':'このサイトについて'}</a>
+    <a href="${site==='home'?(lang==='en'?'/en/':'/'):rootFor(lang)}legal/#section-privacy">${lang==='en'?'Privacy':'プライバシー'}</a>
     <a href="${current ? '/' : hub}">${current ? 'ツール一覧に戻る' : site==='play'?'エラー図鑑':lang==='en'?'Games & extras':'ゲームと小ネタ'}</a>
   </footer>`
 }
@@ -121,11 +122,11 @@ export function directoryTags(site,path,title,description){
   <meta name="twitter:image:alt" content="${esc(title)}">`
 }
 
-export function directoryFilters({name,placeholder,group,choices=[],all,selectId='category'}){
+export function directoryFilters({name,placeholder,group,choices=[],all,selectId='category',lang='ja'}){
   return `<div id="filters" hidden>
     <input type="search" id="query" aria-label="${esc(name)}" placeholder="${esc(placeholder)}">
     ${group?`<select id="${esc(selectId)}" aria-label="${esc(group)}"><option value="">${esc(all)}</option>${choices.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:''}
-    <button type="button" class="ui-button" id="reset">クリア</button>
+    <button type="button" class="ui-button" id="reset">${lang==='en'?'Clear':'クリア'}</button>
   </div>
   <p role="status" id="result"></p>`
 }

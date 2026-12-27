@@ -3,7 +3,7 @@
 :root {
     --tool-gap: 20px;
     --tool-pad: clamp(16px, 2vw, 24px);
-    --tool-control: 44px;
+    --tool-control: var(--ui-control-height);
     --tool-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 @media screen {
@@ -60,7 +60,6 @@
 .ui-panel input[type="file"]::file-selector-button:hover { background: var(--quiet); }
 .ui-panel :where(input, textarea, select):focus-visible, .ui-dialog input:focus-visible { outline-offset: 2px; }
 .ui-panel input[type="checkbox"], .tool-bar input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--blue); flex: none; }
-.ui-button { min-height: var(--tool-control); padding-block: 8px; }
 .ui-button:disabled { cursor: not-allowed; opacity: .55; }
 .tool-actions { margin-top: 16px; }
 .tool-output {

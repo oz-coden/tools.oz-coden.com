@@ -123,7 +123,7 @@ export function directoryTags(site,path,title,description){
 export function directoryFilters({name,placeholder,group,choices=[],all,selectId='category'}){
   return `<div id="filters" hidden>
     <input type="search" id="query" aria-label="${esc(name)}" placeholder="${esc(placeholder)}">
-    <select id="${esc(selectId)}" aria-label="${esc(group)}"><option value="">${esc(all)}</option>${choices.map(v=>`<option>${esc(v)}</option>`).join('')}</select>
+    ${group?`<select id="${esc(selectId)}" aria-label="${esc(group)}"><option value="">${esc(all)}</option>${choices.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:''}
     <button type="button" class="ui-button" id="reset">クリア</button>
   </div>
   <p role="status" id="result"></p>`

@@ -19,11 +19,19 @@ function span(text, className) {
     element.textContent = text;
     return element;
 }
+function updateOutputFocus() {
+    const scrollable = outputArea.scrollWidth > outputArea.clientWidth || outputArea.scrollHeight > outputArea.clientHeight;
+    if (scrollable) outputArea.tabIndex = 0;
+    else outputArea.removeAttribute('tabindex');
+}
+new ResizeObserver(updateOutputFocus).observe(outputArea);
+document.fonts.ready.then(updateOutputFocus);
+
 function parseAndVisualize() {
     outputArea.replaceChildren();
     status.textContent = '';
     status.classList.remove('ui-error');
-    if (!jsonInput.value.trim()) return;
+    if (!jsonInput.value.trim()) return updateOutputFocus();
     try {
         let data, approximate = false;
         try {
@@ -74,13 +82,14 @@ function parseAndVisualize() {
     } catch (error) {
         status.classList.add('ui-error');
         status.textContent = 'JSONの解析に失敗しました: ' + error.message;
-    }
+    } finally { updateOutputFocus(); }
 }
 function resetAll() {
     cancelRead();
     jsonInput.value = '';
     document.getElementById('jsonFile').value = '';
     outputArea.replaceChildren();
+    updateOutputFocus();
     status.textContent = '';
 }
 function readFile(file) {

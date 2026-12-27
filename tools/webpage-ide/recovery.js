@@ -1,5 +1,5 @@
 'use strict';
-let snapshot = IdeFiles.read();
+let snapshot = IdeDrafts.snapshot();
 const dialog = document.getElementById('reset-dialog');
 const status = document.getElementById('recovery-status');
 function render() {
@@ -13,9 +13,20 @@ document.getElementById('save-all').addEventListener('click', () => {
 });
 document.getElementById('reset-drafts').addEventListener('click', () => dialog.showModal());
 document.getElementById('reset-cancel').addEventListener('click', () => dialog.close());
-document.getElementById('reset-confirm').addEventListener('click', () => {
-    const failed = IdeFiles.clear();
-    snapshot = IdeFiles.read(); render(); dialog.close();
-    status.textContent = failed.length ? '保存内容の一部を初期化できませんでした。ブラウザの保存設定を確認してください。' : '保存内容を初期化しました。エディタは初期コードで開きます。';
+document.getElementById('reset-confirm').addEventListener('click', async () => {
+    const button = document.getElementById('reset-confirm');
+    button.disabled = true;
+    try {
+        const cleared = await IdeDrafts.clear(snapshot.saved);
+        snapshot = IdeDrafts.snapshot();
+        render();
+        status.textContent = cleared
+            ? '保存内容を初期化しました。次に開くと初期コードが表示されます。'
+            : '別タブで保存内容が変わったため初期化を中止しました。最新の内容を確認してください。';
+    } catch {
+        snapshot = IdeDrafts.snapshot();
+        render();
+        status.textContent = '保存内容を初期化できませんでした。ブラウザの保存設定を確認してください。';
+    } finally { button.disabled = false; dialog.close(); }
 });
 render();

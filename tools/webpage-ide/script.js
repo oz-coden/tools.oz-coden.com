@@ -7,9 +7,7 @@ const viewStates = {};
 let currentFileType = 'html';
 let previewTimer;
 let resetting = false;
-const initialDrafts = IdeFiles.read();
-let storageReadable = initialDrafts.readable;
-const unsavedFiles = new Set();
+const drafts = IdeDrafts.editor(showSaveStatus);
 const automatic = document.getElementById('auto-preview');
 const frame = document.getElementById('preview');
 const paused = document.getElementById('preview-paused');
@@ -21,19 +19,31 @@ const position = document.getElementById('file-position');
 const resetDialog = document.getElementById('reset-dialog');
 
 function codes() {
-    return Object.fromEntries(Object.keys(IdeFiles.names).map(type => [type, models[type]?.getValue() ?? initialDrafts.codes[type]]));
+    return Object.fromEntries(Object.keys(IdeFiles.names).map(type => [type, models[type]?.getValue() ?? drafts.codes[type]]));
 }
-function showSaveStatus() {
-    document.getElementById('saveStatus').textContent = unsavedFiles.size
+function showSaveStatus({ conflicts, failures, queued, unprotected, savedAt }) {
+    if (!editor) return;
+    const busy = queued.size > 0;
+    const stale = conflicts.size > 0;
+    const warning = document.getElementById('draft-warning');
+    document.getElementById('draft-conflict').hidden = !stale;
+    document.getElementById('use-saved').disabled = busy;
+    document.getElementById('reset-drafts').disabled = busy || stale;
+    if (stale) {
+        const files = Array.from(conflicts, type => IdeFiles.names[type]).join('、');
+        const message = files + ' が保存版と異なるため、このファイルの自動保存を停止しました。必要な内容はタブを閉じる前にZIP保存してください。';
+        if (warning.textContent !== message) warning.textContent = message;
+    }
+    document.getElementById('saveStatus').textContent = failures.size || unprotected.size
         ? '自動保存できません。未保存のコードをダウンロードしてください。'
-        : storageReadable ? '自動保存済: ' + new Date().toLocaleTimeString()
-        : '以前の保存内容を読み込めませんでした。必要なコードをダウンロードしてください。';
+        : stale ? '競合したファイルの自動保存を停止中'
+        : busy ? '自動保存中…'
+        : savedAt ? '自動保存済: ' + savedAt.toLocaleTimeString()
+        : '編集内容はこのブラウザに自動保存されます';
 }
-function saveCode(type) {
-    try { localStorage.setItem('web_ide_' + type, models[type].getValue()); unsavedFiles.delete(type); }
-    catch (_) { unsavedFiles.add(type); }
-    showSaveStatus();
-}
+document.getElementById('use-saved').addEventListener('click', () => {
+    if (confirm('このタブの未保存の編集を破棄し、3ファイルの保存版を読み直しますか？')) drafts.discard();
+});
 // A fresh sandbox gets one snapshot over its own private port, never via a URL.
 let pendingRun = null;
 window.addEventListener('message', event => {
@@ -68,7 +78,7 @@ function updatePreview() {
 }
 function onCodeChanged(type) {
     if (resetting) return;
-    saveCode(type);
+    drafts.edit(type, models[type].getValue());
     clearTimeout(previewTimer);
     if (automatic.checked) previewTimer = setTimeout(updatePreview, 250);
 }
@@ -102,7 +112,7 @@ editorReady.then(monaco => {
         ], colors: {}
     });
     for (const type of Object.keys(languages)) {
-        models[type] = monaco.editor.createModel(initialDrafts.codes[type], 'plaintext');
+        models[type] = monaco.editor.createModel(drafts.codes[type], 'plaintext');
         models[type].onDidChangeContent(() => onCodeChanged(type));
     }
     activateLanguage(currentFileType);
@@ -120,8 +130,7 @@ editorReady.then(monaco => {
     showPosition();
     document.getElementById('run-preview').disabled = false;
     automatic.disabled = false;
-    document.getElementById('reset-drafts').disabled = false;
-    document.getElementById('saveStatus').textContent = storageReadable ? '編集内容はこのブラウザに自動保存されます' : '保存内容を読み込めません。コードをダウンロードしてください。';
+    drafts.refresh();
     // Restored drafts remain inert until an explicit run, including after a looping preview.
 }, editorLoadFailed);
 window.switchFile = function (type) {
@@ -165,13 +174,25 @@ automatic.addEventListener('change', () => {
 });
 document.getElementById('reset-drafts').addEventListener('click', () => resetDialog.showModal());
 document.getElementById('reset-cancel').addEventListener('click', () => resetDialog.close());
-document.getElementById('reset-confirm').addEventListener('click', () => {
-    stopPreview();
-    IdeFiles.clear();
-    resetting = true;
-    for (const type of Object.keys(models)) { models[type].setValue(IdeFiles.defaults[type]); delete viewStates[type]; }
-    resetting = false;
-    for (const type of Object.keys(models)) saveCode(type);
-    resetDialog.close();
-    document.getElementById('run-preview').focus();
+document.getElementById('reset-confirm').addEventListener('click', async () => {
+    const button = document.getElementById('reset-confirm');
+    button.disabled = true;
+    try {
+        if (!await drafts.reset()) {
+            document.getElementById('saveStatus').textContent = '保存内容を確認できないか、別タブで更新されたため初期化を中止しました。';
+            return;
+        }
+        stopPreview();
+        resetting = true;
+        for (const type of Object.keys(models)) {
+            models[type].setValue(IdeFiles.defaults[type]);
+            delete viewStates[type];
+        }
+        drafts.refresh();
+    } finally {
+        resetting = false;
+        button.disabled = false;
+        resetDialog.close();
+        document.getElementById('run-preview').focus();
+    }
 });

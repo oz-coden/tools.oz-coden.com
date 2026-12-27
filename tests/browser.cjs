@@ -237,6 +237,28 @@ const server = siteServer();
             await page.locator('#qr-input').fill('changed');
             assert.equal(await page.locator('#save-png').isDisabled(), true);
         });
+        await check('JSON output is a keyboard stop only while it overflows', async () => {
+            await page.goto(base + '/json-visualizer/');
+            const region = page.getByRole('region', { name: '解析結果' });
+            await page.fill('#jsonInput', JSON.stringify(Array(50).fill('x'.repeat(300))));
+            await page.click('#parse-json');
+            await page.focus('#jsonFile');
+            await page.keyboard.press('Tab');
+            assert.equal(await region.evaluate(el => document.activeElement === el), true);
+            await page.keyboard.press('ArrowRight');
+            await page.keyboard.press('ArrowDown');
+            await page.waitForFunction(() => {
+                const el = document.getElementById('outputArea');
+                return el.scrollTop > 0 && el.scrollLeft > 0;
+            });
+            await page.keyboard.press('Shift+Tab');
+            assert.equal(await page.evaluate(() => document.activeElement.id), 'jsonFile');
+            await page.fill('#jsonInput', '{}');
+            await page.click('#parse-json');
+            assert.equal(await region.getAttribute('tabindex'), null);
+            await page.click('#reset-json');
+            assert.equal(await region.getAttribute('tabindex'), null);
+        });
         await check('JSON preserves numeric source text and access paths, and reset cancels file reads', async () => {
             await page.goto(base + '/json-visualizer/');
             await page.locator('#jsonInput').fill('{"large":9007199254740993,"overflow":1e400,"decimal":1.0000000000000001}');

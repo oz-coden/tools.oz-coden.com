@@ -74,7 +74,11 @@ GitHub Actions はプルリクエストと main への変更を検証します�
 - Web IDE のプレビューは編集画面の CSP を継承しない専用ページで実行します。sandbox に allow-same-origin を付与しないでください。実行対象は一度限りの MessageChannel で受け取り、URL には含めません。プレビュー本体は _headers の no-transform で自動書き換えから除外します。
 - Cloudflare Web Analytics はゾーン側の自動挿入に対応します。静的ファイルに計測タグは含めません。許可対象は計測スクリプトと tools.oz-coden.com の /cdn-cgi/rum に限定し、機能に使う例外は上記の設定で管理します。テストでは計測先を模擬し、実際のアクセスは送信しません。
 
-Web IDE の下書きは [復旧ページ](https://tools.oz-coden.com/webpage-ide/recovery.html) から実行せずに取り出せます。
+### Web IDE の下書きと復旧
+
+各ファイルを自動保存する直前に、読み込んだ保存版が別のタブで変更されていないか照合します。Web Locks API 対応ブラウザでは、保存と初期化が同時に実行されないようにします。競合したファイルだけ自動保存を停止し、可能な場合はこのタブの編集内容を `sessionStorage` に一時退避します。
+
+タブを閉じる前、または「保存版を読み直す」を選ぶ前に、必要な編集内容を ZIP で保存してください。[復旧ページ](https://tools.oz-coden.com/webpage-ide/recovery.html) では、コードを実行せずにタブ間で共有する保存版を取り出せます。
 
 ## ライセンス
 

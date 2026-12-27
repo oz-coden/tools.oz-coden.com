@@ -3,6 +3,7 @@
     <link rel="stylesheet" href="../vendor/monaco/ide.css">
     <script src="archive.js" defer></script>
     <script src="files.js" defer></script>
+    <script src="drafts.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -28,6 +29,10 @@
             <label class="editor-option"><input id="auto-preview" type="checkbox" aria-describedby="preview-warning" disabled>編集時に自動実行</label>
         </div>
         <p class="ui-note" id="preview-warning"><!-- DATA_WARNING --></p>
+        <div class="ui-panel" id="draft-conflict" hidden>
+            <p id="draft-warning" class="ui-note" role="alert"></p>
+            <div class="ui-actions"><button type="button" class="ui-button" id="use-saved">保存版を読み直す</button></div>
+        </div>
         <div id="workspace" class="workspace" data-view="split">
             <section id="editor-panel" class="tool-pane editor-panel" aria-labelledby="editor-heading">
                 <div class="tool-bar pane-heading">

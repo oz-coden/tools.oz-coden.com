@@ -79,6 +79,7 @@ const server = siteServer();
         });
         await check('empty drafts survive reload and changes save before preview debounce', async () => {
             await page.evaluate(() => Object.values(models).forEach(model => model.setValue('')));
+            await page.waitForFunction(() => ['html', 'css', 'js'].every(t => localStorage.getItem('web_ide_' + t) === ''));
             assert.deepEqual(await page.evaluate(() => ['html', 'css', 'js'].map(t => localStorage.getItem(`web_ide_${t}`))), ['', '', '']);
             await page.reload();
             await page.waitForFunction(() => typeof editor !== 'undefined' && editor);
@@ -196,6 +197,7 @@ const server = siteServer();
                 models.css.setValue('body { color: blue; }');
                 models.js.setValue('document.body.dataset.saved = "yes";');
             });
+            await page.waitForFunction(() => localStorage.getItem('web_ide_js') === 'document.body.dataset.saved = "yes";');
             assert.equal(await page.evaluate(() => localStorage.getItem('web_ide_js')), 'document.body.dataset.saved = "yes";');
             assert.match(await page.getByRole('status').innerText(), /自動保存できません/);
             await page.evaluate(() => {
@@ -204,8 +206,9 @@ const server = siteServer();
             });
             assert.match(await page.getByRole('status').innerText(), /自動保存できません/);
             await page.evaluate(() => models.css.setValue('body { color: green; }'));
+            await page.waitForFunction(() => localStorage.getItem('web_ide_css') === 'body { color: green; }');
             assert.equal(await page.evaluate(() => localStorage.getItem('web_ide_css')), 'body { color: green; }');
-            assert.match(await page.getByRole('status').innerText(), /自動保存済/);
+            await page.getByRole('status').filter({ hasText: '自動保存済' }).waitFor();
             await context.close();
         });
         await check('missing local editor module produces a useful error', async () => {
@@ -238,12 +241,100 @@ const server = siteServer();
             assert.deepEqual(Object.fromEntries(Object.entries(files).map(([name, data]) => [name, strFromU8(data)])), expected);
             await context.close();
         });
+        await check('a stale tab can edit, reload and export without replacing the shared draft', async () => {
+            const { context, page } = await setup(false, false, false);
+            const other = await context.newPage();
+            await other.goto(page.url());
+            await other.waitForSelector('#run-preview:enabled');
+            await page.evaluate(() => models.html.setValue('first draft'));
+            await other.waitForSelector('#draft-conflict:not([hidden])');
+            await other.evaluate(() => {
+                models.html.setValue('second draft');
+                models.css.setValue('body { color: green; }');
+            });
+            await other.waitForFunction(() => localStorage.getItem('web_ide_css') === 'body { color: green; }');
+            assert.equal(await page.evaluate(() => localStorage.getItem('web_ide_html')), 'first draft');
+            assert.equal(await other.locator('#reset-drafts').isDisabled(), true);
+            assert.match(await other.innerText('#saveStatus'), /競合/);
+            await other.reload();
+            await other.waitForSelector('#draft-conflict:not([hidden])');
+            assert.equal(await other.evaluate(() => models.html.getValue()), 'second draft');
+            assert.equal(await other.locator('#preview').isVisible(), false);
+            const event = other.waitForEvent('download');
+            await other.click('#save-all');
+            const zip = unzipSync(new Uint8Array(await readFile(await (await event).path())));
+            assert.equal(strFromU8(zip['index.html']), 'second draft');
+            other.once('dialog', d => d.dismiss());
+            await other.click('#use-saved');
+            assert.equal(await other.evaluate(() => models.html.getValue()), 'second draft');
+            other.once('dialog', d => d.accept());
+            await Promise.all([other.waitForEvent('load'), other.click('#use-saved')]);
+            await other.waitForSelector('#run-preview:enabled');
+            assert.equal(await other.evaluate(() => models.html.getValue()), 'first draft');
+            assert.equal(await other.locator('#draft-conflict').isVisible(), false);
+            await context.close();
+        });
+        await check('simultaneous writes recheck under the same lock and preserve the losing draft', async () => {
+            const { context, page } = await setup(false, false, false);
+            const other = await context.newPage();
+            await other.goto(page.url());
+            await other.waitForSelector('#run-preview:enabled');
+            await page.evaluate(() => new Promise(ready => {
+                navigator.locks.request('web-ide-drafts', () => new Promise(release => {
+                    window.releaseDraft = release;
+                    ready();
+                }));
+            }));
+            await page.evaluate(() => { models.js.setValue('v1'); models.js.setValue('v2'); });
+            await other.evaluate(() => models.js.setValue('other'));
+            await page.evaluate(() => window.releaseDraft());
+            await other.waitForSelector('#draft-conflict:not([hidden])');
+            await other.waitForFunction(() => !document.querySelector('#use-saved').disabled);
+            assert.equal(await page.evaluate(() => localStorage.getItem('web_ide_js')), 'v2');
+            assert.equal(await other.evaluate(() => sessionStorage.getItem('web_ide_pending_js')), 'other');
+            assert.equal(await page.evaluate(() => sessionStorage.getItem('web_ide_pending_js')), null);
+            await context.close();
+        });
+        await check('edits arriving while a completed write releases its lock are saved', async () => {
+            const { context, page } = await setup(false, false, false);
+            await page.evaluate(() => {
+                const request = navigator.locks.request.bind(navigator.locks);
+                navigator.locks.request = (name, write) => request(name, lock => {
+                    write(lock);
+                    if (localStorage.getItem('web_ide_html') === 'first') models.html.setValue('last');
+                });
+                models.html.setValue('first');
+            });
+            await page.waitForFunction(() => localStorage.getItem('web_ide_html') === 'last');
+            assert.equal(await page.evaluate(() => sessionStorage.getItem('web_ide_pending_html')), null);
+            await context.close();
+        });
+        await check('a stale recovery confirmation cannot reset newer files and external clears are detected', async () => {
+            const { context, page } = await setup(false, false, false);
+            const recovery = await context.newPage();
+            await recovery.goto(base + '/webpage-ide/recovery.html');
+            await recovery.click('#reset-drafts');
+            await page.evaluate(() => models.js.setValue('keep'));
+            await page.waitForFunction(() => localStorage.getItem('web_ide_js') === 'keep');
+            await recovery.click('#reset-confirm');
+            await recovery.waitForFunction(() => document.querySelector('#recovery-status').textContent.includes('中止'));
+            assert.equal(await recovery.inputValue('#saved-js'), 'keep');
+            await recovery.click('#reset-drafts');
+            await recovery.click('#reset-confirm');
+            await page.waitForSelector('#draft-conflict:not([hidden])');
+            await page.evaluate(() => models.js.setValue('unsaved after reset'));
+            assert.equal(await page.evaluate(() => localStorage.getItem('web_ide_js')), null);
+            assert.equal(await page.evaluate(() => sessionStorage.getItem('web_ide_pending_js')), 'unsaved after reset');
+            await context.close();
+        });
+
         await check('reset requires confirmation and keeps preview stopped and unrelated storage intact', async () => {
             const { context, page } = await setup(false, false, false);
             await page.evaluate(() => { localStorage.setItem('unrelated', 'keep'); models.html.setValue('edited'); });
             await page.locator('#reset-drafts').click(); await page.locator('#reset-cancel').click();
             assert.equal(await page.evaluate(() => models.html.getValue()), 'edited');
             await page.locator('#reset-drafts').click(); await page.locator('#reset-confirm').click();
+            await page.locator('#reset-dialog').waitFor({ state: 'hidden' });
             assert.equal(await page.evaluate(() => models.html.getValue() === IdeFiles.defaults.html), true);
             assert.equal(await page.evaluate(() => localStorage.getItem('unrelated')), 'keep');
             assert.equal(await page.locator('#preview').isVisible(), false);
@@ -266,6 +357,7 @@ const server = siteServer();
             assert.equal(strFromU8(files['script.js']), 'while (true) {}');
             assert.equal(strFromU8(files['style.css']), '/* 日本語 */');
             await page.locator('#reset-drafts').click(); await page.locator('#reset-confirm').click();
+            await page.waitForFunction(() => localStorage.getItem('web_ide_html') === null);
             assert.equal(await page.evaluate(() => localStorage.getItem('web_ide_html')), null);
             assert.equal(await page.evaluate(() => localStorage.getItem('oz-theme')), 'dark');
             await context.close();

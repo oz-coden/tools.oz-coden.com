@@ -7,18 +7,21 @@
     <!-- SITE_HEADER -->
     <main class="ui-main ui-wide">
         <!-- TOOL_HEADING -->
-        <section class="ui-panel document-bar" aria-label="ファイル操作">
+        <section class="ui-panel document-bar editor-actions" aria-label="ファイル操作">
             <div class="file-name">
                 <label for="filename">ファイル名</label>
                 <input id="filename" type="text" value="document.md" maxlength="120" autocomplete="off" spellcheck="false">
             </div>
             <div class="ui-actions">
                 <input id="open-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
-                <button id="open-button" class="ui-button" type="button">ファイルを開く</button>
-                <button id="save-button" class="ui-button ui-button-primary" type="button" title="Ctrl / ⌘ + S">Markdownを保存</button>
+                <button id="open-button" class="ui-button" type="button" aria-label="ファイルを開く"><span><span class="long-label">ファイルを</span>開く</span></button>
+                <button id="save-button" class="ui-button ui-button-primary" type="button" title="Ctrl / ⌘ + S" aria-label="Markdownを保存"><span><span class="long-label">Markdownを</span>保存</span></button>
                 <button id="copy-button" class="ui-button ui-button-quiet" type="button">コピー</button>
-                <button id="sample-button" class="ui-button" type="button">サンプル</button>
-                <button id="reset-button" class="ui-button" type="button">リセット</button>
+                <button id="more-actions" class="ui-button" type="button" aria-expanded="false" aria-controls="draft-actions" aria-label="サンプルとリセット" title="サンプルとリセット">•••</button>
+                <div class="ui-actions" id="draft-actions">
+                    <button id="sample-button" class="ui-button" type="button">サンプル</button>
+                    <button id="reset-button" class="ui-button" type="button">リセット</button>
+                </div>
             </div>
         </section>
         <div class="workspace-options">

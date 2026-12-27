@@ -360,6 +360,27 @@ const server = siteServer();
             assert.equal(await page.frameLocator('#preview').locator('strong').innerText(), 'bold');
             assert.ok(!(await page.locator('#preview').getAttribute('sandbox')).includes('allow-scripts'));
         });
+        await check('both editors put mobile document actions behind the same disclosure', async () => {
+            for (const [route, control] of [['markdown-editor', '#reset-button'], ['webpage-ide', '#reset-drafts']]) {
+                await page.goto(base + '/' + route + '/');
+                for (const width of [320, 390]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    const more = page.locator('#more-actions');
+                    assert.ok(await page.locator(control).isHidden());
+                    await more.click();
+                    assert.equal(await more.getAttribute('aria-expanded'), 'true');
+                    assert.ok(await page.locator(control).isVisible());
+                    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                    await more.click();
+                    if (route === 'markdown-editor') {
+                        const input = await page.locator('#markdown-input').boundingBox();
+                        assert.ok(input.y + 80 <= 844, 'Markdown input is visible at ' + width);
+                    }
+                }
+                await page.setViewportSize({ width: 1280, height: 900 });
+                assert.ok(await page.locator(control).isVisible());
+            }
+        });
         await check('Web IDE runs Monaco, scripts and styles inside the sandbox', async () => {
             await page.goto(base + '/webpage-ide/');
             await page.waitForFunction(() => typeof editor !== 'undefined' && editor);

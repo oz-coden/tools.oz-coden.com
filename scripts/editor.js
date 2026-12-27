@@ -11,6 +11,10 @@
             workspace.dispatchEvent(new Event('viewchange'));
         });
     }
+    const moreActions = document.getElementById('more-actions');
+    moreActions?.addEventListener('click', () => {
+        moreActions.setAttribute('aria-expanded', String(moreActions.getAttribute('aria-expanded') !== 'true'));
+    });
     const expand = document.getElementById('expand-workspace');
     expand.addEventListener('click', () => {
         const wide = document.body.classList.toggle('expanded-editor');

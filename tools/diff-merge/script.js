@@ -25,6 +25,15 @@ editorReady.then(monaco => {
     });
     window.addEventListener('themeChanged', () => monaco.editor.setTheme(theme()));
     const models = [monaco.editor.createModel(''), monaco.editor.createModel('')];
+    // Monaco normalizes mixed line endings when creating a text model. Keep
+    // the exact decoded UTF-8 (including BOM) for the loaded undo position.
+    const originals = new Map();
+    function isOriginal(model) {
+        return originals.get(model)?.version === model.getAlternativeVersionId();
+    }
+    function downloadText(model) {
+        return isOriginal(model) ? originals.get(model).text : model.getValue(undefined, true);
+    }
     function report(message, navigable = false) {
         statusLine.textContent = message;
         previous.disabled = next.disabled = !navigable;
@@ -73,21 +82,29 @@ editorReady.then(monaco => {
         const changes = diff.getLineChanges();
         if (!changes) return report('比較を完了できませんでした');
         if (changes.length) report('差分 ' + changes.length + ' か所', true);
-        else report(models[0].getValueLength() ? '一致しています' : '左右にテキストを入力してください');
+        else if (downloadText(models[0]) !== downloadText(models[1])) report('本文は一致・保存形式が異なります');
+        else report(models[0].getValueLength() || originals.size ? '一致しています' : '左右にテキストを入力してください');
     });
-    diff.setModel({ original: models[0], modified: models[1] });
+    function compareModels() {
+        diff.setModel({ original: models[0], modified: models[1] });
+    }
+    compareModels();
     changeView();
     setWrap();
-    models.forEach((model, i) => {
+    const refreshCounts = models.map((model, i) => {
         const count = document.querySelector(i ? '#right-count' : '#left-count');
         const hint = document.querySelector('#empty-hints').children[i];
         function describe() {
             const empty = model.getValueLength() === 0;
             hint.hidden = !empty;
-            count.textContent = (i ? '右' : '左') + '  ' + (empty ? 0 : model.getLineCount()).toLocaleString() + ' 行';
+            const lines = empty ? 0 : model.getLineCount();
+            // Only edited text uses Monaco's single line ending on download.
+            const format = lines > 1 && !isOriginal(model) ? (model.getEOL() === '\r\n' ? ' · CRLF' : ' · LF') : '';
+            count.textContent = (i ? '右' : '左') + '  ' + lines.toLocaleString() + ' 行' + format;
         }
         describe();
         model.onDidChangeContent(() => { describe(); report('比較中…'); });
+        return describe;
     });
     const panes = models.map((model, index) => {
         const side = index ? '右' : '左';
@@ -96,6 +113,7 @@ editorReady.then(monaco => {
         pane.querySelector('strong').textContent = side;
         const label = pane.querySelector('.file-label');
         const input = pane.querySelector('input');
+        let readId = 0;
         const [open, save] = pane.querySelectorAll('button');
         open.setAttribute('aria-label', side + 'にファイルを開く');
         save.setAttribute('aria-label', side + 'を保存');
@@ -109,20 +127,27 @@ editorReady.then(monaco => {
         save.onclick = () => {
             const link = document.createElement('a');
             link.download = label.textContent || (index ? 'right.txt' : 'left.txt');
-            link.href = URL.createObjectURL(new Blob([model.getValue(undefined, true)], {type:'text/plain;charset=utf-8'}));
+            link.href = URL.createObjectURL(new Blob([downloadText(model)], {type:'text/plain;charset=utf-8'}));
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 30000);
         };
         async function load(file) {
+            const id = ++readId;
             if (file.size > 5 * 1024 * 1024) return alert('5 MB以下のファイルを選んでください。');
             try {
                 const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
+                if (readId !== id) return;
                 if (text.includes('\0')) throw Error();
-                if (model.getValueLength() && !confirm(side + 'の内容をファイルで置き換えますか？')) return;
+                if ((model.getValueLength() || originals.has(model)) && !confirm(side + 'の内容をファイルで置き換えますか？')) return;
                 model.setValue(text);
+                originals.set(model, { text, version: model.getAlternativeVersionId() });
+                // Discard in-flight line ranges from the previous file. Keep
+                // both text models so the opposite pane retains its undo stack.
+                compareModels();
+                refreshCounts[index]();
                 label.textContent = label.title = file.name;
             } catch {
-                alert('読み込めませんでした。UTF-8のテキストファイルを選んでください。');
+                if (readId === id) alert('読み込めませんでした。UTF-8のテキストファイルを選んでください。');
             }
         }
         return { pane, load };

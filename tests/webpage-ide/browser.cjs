@@ -342,6 +342,36 @@ const server = siteServer();
             assert.equal(await page.evaluate(() => models.html.getValue() === IdeFiles.defaults.html), true);
             await context.close();
         });
+        await check('recovery resets only the shared draft and keeps the tab backup available', async () => {
+            const { context, page } = await setup(false, false, false);
+            await page.evaluate(() => {
+                localStorage.setItem('web_ide_html', 'shared');
+                sessionStorage.setItem('web_ide_pending_html', 'private');
+                sessionStorage.setItem('web_ide_pending_css', '');
+            });
+            await page.goto(base + '/webpage-ide/recovery.html');
+            assert.equal(await page.inputValue('#saved-html'), 'shared');
+            assert.match(await page.innerText('#tab-backup'), /index\.html、style\.css/);
+            const event = page.waitForEvent('download');
+            await page.click('#save-pending');
+            const files = unzipSync(new Uint8Array(await readFile(await (await event).path())));
+            assert.equal(strFromU8(files['index.html']), 'private');
+            assert.equal(strFromU8(files['style.css']), '');
+            assert.deepEqual(Object.keys(files).sort(), ['index.html', 'style.css']);
+            await page.click('#reset-drafts');
+            assert.match(await page.innerText('#reset-dialog'), /退避版/);
+            await page.click('#reset-confirm');
+            await page.locator('#reset-dialog').waitFor({state:'hidden'});
+            assert.match(await page.innerText('#recovery-status'), /退避版/);
+            assert.equal(await page.evaluate(() => localStorage.getItem('web_ide_html')), null);
+            await page.click('a[href="./"]');
+            await page.waitForSelector('#run-preview:enabled');
+            assert.equal(await page.evaluate(() => models.html.getValue()), 'private');
+            assert.equal(await page.evaluate(() => models.css.getValue()), '');
+            assert.equal(await page.locator('#preview').isVisible(), false);
+            await context.close();
+        });
+
         await check('recovery works without Monaco, exports inert drafts and resets only IDE keys', async () => {
             const { context, page } = await setup(false, true);
             await page.evaluate(() => {

@@ -14,6 +14,21 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()); });
+        // Hold a real comparison reply until a shorter file has replaced
+        // its input. Releasing it must not apply out-of-range line numbers.
+        await page.addInitScript(() => {
+            window.Worker = class extends Worker {
+                constructor(...args) {
+                    super(...args);
+                    this.addEventListener('message', event => {
+                        if (!window.holdDiff || !Array.isArray(event.data?.res?.changes)) return;
+                        window.holdDiff = false;
+                        event.stopImmediatePropagation();
+                        window.releaseDiff = () => this.dispatchEvent(new MessageEvent('message', {data:event.data}));
+                    });
+                }
+            };
+        });
         const assets = trackMonaco(server);
         await page.goto('http://127.0.0.1:' + server.address().port + '/diff-merge/');
         const named = side => page.getByRole('textbox', {name:side+'のテキスト', exact:true});
@@ -51,11 +66,63 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         await page.keyboard.press('Control+a');
         await page.keyboard.insertText('日本語');
         await page.getByText('一致しています').waitFor();
+        // Compare text, but download untouched UTF-8 files byte for byte.
+        page.on('dialog', dialog => dialog.accept());
+        const values = () => page.evaluate(async () => (await editorReady).editor.getModels().map(model => model.getValue()));
+        let serial = 0;
+        async function openText(side, text) {
+            const path = 'roundtrip-' + (++serial) + '.txt';
+            const pane = page.locator('#panes .pane').nth(side);
+            await pane.locator('input').setInputFiles({name:path, mimeType:'text/plain', buffer:Buffer.from(text)});
+            await pane.getByText(path, {exact:true}).waitFor();
+        }
+        async function expectDownload(side, text) {
+            const event = page.waitForEvent('download');
+            await page.getByLabel(side + 'を保存').click();
+            assert.deepEqual(await readFile(await (await event).path()), Buffer.from(text));
+        }
+        const mixed = '甲\r\n乙\n😀\r\n';
+        await openText(0, mixed);
+        assert.doesNotMatch(await page.locator('#left-count').innerText(), /LF/);
+        await expectDownload('左', mixed);
+        await openText(1, '甲\n乙\n😀\n');
+        await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
+        await page.evaluate(() => { window.holdDiff = true; });
+        await openText(1, '甲\n乙\n😀.\n');
+        await page.waitForFunction(() => typeof window.releaseDiff === 'function');
+        await openText(1, 'x');
+        await page.evaluate(() => window.releaseDiff());
+        await page.getByText('差分 1 か所').waitFor();
+        assert.equal((await values())[1], 'x');
+        await openText(1, '甲\n乙\n😀\n');
+        await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
+        await page.locator('.original textarea').first().focus();
+        await page.keyboard.press('Control+Home');
+        await page.keyboard.insertText('追記');
+        assert.match(await page.locator('#left-count').innerText(), /CRLF$/);
+        await expectDownload('左', '追記甲\r\n乙\r\n😀\r\n');
+        await page.locator('.original textarea').first().focus();
+        await page.keyboard.press('Control+z');
+        await page.waitForFunction(async () => (await editorReady).editor.getModels()[0].getValue().startsWith('甲'));
+        assert.doesNotMatch(await page.locator('#left-count').innerText(), /LF/);
+        await expectDownload('左', mixed);
+        // Exercise the format matrix in a fresh document to keep repeated
+        // downloads independent of the previous editing and undo sequence.
+        await page.reload();
+        await page.locator('#panes .pane').first().waitFor();
+        for (const text of ['\uFEFF' + mixed, 'a\nb', 'a\r\nb\r\n', 'a\rb\r', '', '\uFEFFa\nb\n']) {
+            await openText(1, text);
+            await expectDownload('右', text);
+        }
+        await openText(0, 'a\nb\n');
+        await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
+        await openText(0, '\uFEFFa\nb\n');
+        await page.locator('#status').filter({hasText:'一致しています'}).waitFor();
+
         await page.setViewportSize({width:320, height:800});
         await page.reload();
         await page.locator('#panes .pane').first().waitFor();
         const view = name => page.locator('button[data-view="' + name + '"]');
-        const values = () => page.evaluate(async () => (await editorReady).editor.getModels().map(model => model.getValue()));
         await page.locator('[data-oz-theme]').selectOption('dark');
         await page.locator('#editor .monaco-editor.vs-dark').first().waitFor();
         await view('right').click();

@@ -85,7 +85,10 @@ editorReady.then(monaco => {
         else if (downloadText(models[0]) !== downloadText(models[1])) report('本文は一致・保存形式が異なります');
         else report(models[0].getValueLength() || originals.size ? '一致しています' : '左右にテキストを入力してください');
     });
-    diff.setModel({ original: models[0], modified: models[1] });
+    function compareModels() {
+        diff.setModel({ original: models[0], modified: models[1] });
+    }
+    compareModels();
     changeView();
     setWrap();
     const refreshCounts = models.map((model, i) => {
@@ -138,6 +141,9 @@ editorReady.then(monaco => {
                 if ((model.getValueLength() || originals.has(model)) && !confirm(side + 'の内容をファイルで置き換えますか？')) return;
                 model.setValue(text);
                 originals.set(model, { text, version: model.getAlternativeVersionId() });
+                // Discard in-flight line ranges from the previous file. Keep
+                // both text models so the opposite pane retains its undo stack.
+                compareModels();
                 refreshCounts[index]();
                 label.textContent = label.title = file.name;
             } catch {

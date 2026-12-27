@@ -14,6 +14,21 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()); });
+        // Hold a real comparison reply until a shorter file has replaced
+        // its input. Releasing it must not apply out-of-range line numbers.
+        await page.addInitScript(() => {
+            window.Worker = class extends Worker {
+                constructor(...args) {
+                    super(...args);
+                    this.addEventListener('message', event => {
+                        if (!window.holdDiff || !Array.isArray(event.data?.res?.changes)) return;
+                        window.holdDiff = false;
+                        event.stopImmediatePropagation();
+                        window.releaseDiff = () => this.dispatchEvent(new MessageEvent('message', {data:event.data}));
+                    });
+                }
+            };
+        });
         const assets = trackMonaco(server);
         await page.goto('http://127.0.0.1:' + server.address().port + '/diff-merge/');
         const named = side => page.getByRole('textbox', {name:side+'のテキスト', exact:true});
@@ -69,6 +84,15 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         await openText(0, mixed);
         assert.doesNotMatch(await page.locator('#left-count').innerText(), /LF/);
         await expectDownload('左', mixed);
+        await openText(1, '甲\n乙\n😀\n');
+        await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
+        await page.evaluate(() => { window.holdDiff = true; });
+        await openText(1, '甲\n乙\n😀.\n');
+        await page.waitForFunction(() => typeof window.releaseDiff === 'function');
+        await openText(1, 'x');
+        await page.evaluate(() => window.releaseDiff());
+        await page.getByText('差分 1 か所').waitFor();
+        await expectDownload('右', 'x');
         await openText(1, '甲\n乙\n😀\n');
         await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
         await page.locator('.original textarea').first().focus();

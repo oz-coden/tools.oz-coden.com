@@ -144,7 +144,7 @@ button:disabled { cursor: default; opacity: .6; }
 .oz-group summary::-webkit-details-marker { display:none }
 .oz-group details[open] summary svg { transform:rotate(180deg) }
 .oz-drop { position:absolute; overflow-wrap:anywhere; left:-10px; top:100%; width:260px; max-height:min(65vh,540px); overflow:auto; background:var(--bg); border:1px solid var(--rule); border-radius:var(--ui-radius-lg); box-shadow:0 8px 24px #0002; padding:6px; z-index:20 }
-.ui-nav .oz-drop a { padding:0 12px; justify-content:flex-start; border-radius:var(--ui-radius-sm) }
+.ui-nav .oz-drop a { padding:0 12px; justify-content:flex-start; white-space:normal; border-radius:var(--ui-radius-sm) }
 .ui-header .oz-icon { padding:0; background:none; border:0; color:var(--fg); min-width:var(--ui-control-height); min-height:var(--ui-control-height); border-radius:var(--ui-radius-sm); cursor:pointer; justify-content:center }
 .ui-header .oz-icon:hover,.oz-group summary:hover,.ui-nav .oz-drop a:hover { background:var(--quiet); color:var(--blue); text-decoration:none }
 .oz-actions { position:relative }
@@ -199,7 +199,8 @@ button:disabled { cursor: default; opacity: .6; }
  .ui-brand { gap:6px; font-size:var(--ui-body) }
 }
 @media(max-width:500px){
- .oz-sections { display:grid; grid-template-columns:repeat(5,1fr) }
+ /* Let the menu wrap with the reader's type size while retaining equal columns. */
+ .oz-sections { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(var(--ui-control-height),3.75em)),1fr)) }
  .oz-group { flex-direction:column }
  .oz-group > a,.oz-group details,.oz-group summary { width:100% }
 }

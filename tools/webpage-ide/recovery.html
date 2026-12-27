@@ -8,11 +8,23 @@
     <!-- SITE_HEADER -->
     <main class="ui-main">
         <!-- TOOL_HEADING -->
-        <section class="ui-panel"><h2 class="tool-title"><!-- TOOL_ICON save -->保存と初期化</h2><p>プレビューで応答しなくなったタブは閉じてから操作してください。保存済みコードはこのページでは実行されません。</p><div class="ui-actions"><button id="save-all" class="ui-button ui-button-primary">3ファイルをZIP保存</button><button id="reset-drafts" class="ui-button">保存内容を初期化</button><a class="ui-button" href="./">エディタを開く</a></div><p id="recovery-status" class="ui-status" role="status"></p></section>
+        <section class="ui-panel"><h2 class="tool-title"><!-- TOOL_ICON save -->タブ間で共有する保存版</h2>
+            <p>下の3ファイルは共有の保存版です。このページではコードを実行しません。各タブの退避版はそのタブを閉じる前に保存してください。</p>
+            <div id="tab-backup" hidden>
+                <p id="backup-status"></p>
+                <button id="save-pending" class="ui-button">このタブの退避版をZIP保存</button>
+            </div>
+            <div class="ui-actions">
+                <button id="save-all" class="ui-button ui-button-primary">共有の3ファイルをZIP保存</button>
+                <button id="reset-drafts" class="ui-button">共有の保存版を初期化</button>
+                <a class="ui-button" href="./">エディタを開く</a>
+            </div>
+            <p id="recovery-status" class="ui-status" role="status"></p>
+        </section>
     <section class="ui-panel"><div class="ui-between"><h2 class="tool-title"><!-- TOOL_ICON code --><label for="saved-html">index.html</label></h2><button id="save-html" class="ui-button">index.htmlを保存</button></div><textarea class="ui-code-input" id="saved-html" readonly spellcheck="false"></textarea></section>
     <section class="ui-panel"><div class="ui-between"><h2 class="tool-title"><!-- TOOL_ICON code --><label for="saved-css">style.css</label></h2><button id="save-css" class="ui-button">style.cssを保存</button></div><textarea class="ui-code-input" id="saved-css" readonly spellcheck="false"></textarea></section>
     <section class="ui-panel"><div class="ui-between"><h2 class="tool-title"><!-- TOOL_ICON code --><label for="saved-js">script.js</label></h2><button id="save-js" class="ui-button">script.jsを保存</button></div><textarea class="ui-code-input" id="saved-js" readonly spellcheck="false"></textarea></section>
     </main>
-    <dialog id="reset-dialog" class="ui-dialog" aria-labelledby="reset-heading"><h2 id="reset-heading">保存内容を初期化しますか？</h2><p>このWeb IDEの3ファイルの保存内容を削除します。必要なコードは先にZIP保存してください。次回は初期コードで開きます。</p><div class="ui-actions"><button id="reset-cancel" class="ui-button" autofocus>キャンセル</button><button id="reset-confirm" class="btn-danger">保存内容を初期化</button></div></dialog>
+    <dialog id="reset-dialog" class="ui-dialog" aria-labelledby="reset-heading"><h2 id="reset-heading">共有の保存版を初期化しますか？</h2><p>タブ間で共有する3ファイルを削除します。必要な内容は先にZIP保存してください。各タブの退避版は残り、そのタブでエディタを開くと復元されます。</p><div class="ui-actions"><button id="reset-cancel" class="ui-button" autofocus>キャンセル</button><button id="reset-confirm" class="btn-danger">共有の保存版を初期化</button></div></dialog>
 </body>
 </html>

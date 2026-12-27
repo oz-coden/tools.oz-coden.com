@@ -16,8 +16,9 @@
     function save(type, codes) {
         if (Object.hasOwn(names, type)) download(new Blob([codes[type]], { type: types[type] }), names[type]);
     }
-    function saveAll(codes) {
-        download(createSourceZip(Object.entries(names).map(([type, name]) => ({ name, content: codes[type] }))), 'webpage-source.zip');
+    function saveAll(codes, filename = 'webpage-source.zip') {
+        const entries = Object.entries(names).filter(([type]) => Object.hasOwn(codes, type));
+        download(createSourceZip(entries.map(([type, name]) => ({ name, content: codes[type] }))), filename);
     }
     window.IdeFiles = Object.freeze({ defaults, names, save, saveAll });
 })();

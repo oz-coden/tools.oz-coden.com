@@ -19,6 +19,14 @@ const IdeDrafts = (() => {
         }
         return { saved, codes, readable: types.every(type => Object.hasOwn(saved, type)) };
     }
+    function pendingFiles() {
+        const files = {};
+        for (const type of types) {
+            const value = sessionStorage.getItem(backup(type));
+            if (value !== null) files[type] = value;
+        }
+        return files;
+    }
     function changed(saved, type) {
         if (!Object.hasOwn(saved, type)) throw Error('Cannot verify draft');
         return localStorage.getItem(key(type)) !== saved[type];
@@ -118,6 +126,6 @@ const IdeDrafts = (() => {
         }
         return { codes, edit, reset, discard, refresh };
     }
-    return { snapshot, clear, editor };
+    return { snapshot, clear, editor, pendingFiles };
 })();
 

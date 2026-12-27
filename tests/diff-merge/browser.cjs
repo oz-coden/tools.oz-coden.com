@@ -51,6 +51,42 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         await page.keyboard.press('Control+a');
         await page.keyboard.insertText('日本語');
         await page.getByText('一致しています').waitFor();
+        // Compare text, but download untouched UTF-8 files byte for byte.
+        page.on('dialog', dialog => dialog.accept());
+        let serial = 0;
+        async function openText(side, text) {
+            const path = 'roundtrip-' + (++serial) + '.txt';
+            const pane = page.locator('#panes .pane').nth(side);
+            await pane.locator('input').setInputFiles({name:path, mimeType:'text/plain', buffer:Buffer.from(text)});
+            await pane.getByText(path, {exact:true}).waitFor();
+        }
+        async function expectDownload(side, text) {
+            const event = page.waitForEvent('download');
+            await page.getByLabel(side + 'を保存').click();
+            assert.deepEqual(await readFile(await (await event).path()), Buffer.from(text));
+        }
+        const mixed = '甲\r\n乙\n😀\r\n';
+        await openText(0, mixed);
+        await expectDownload('左', mixed);
+        await openText(1, '甲\n乙\n😀\n');
+        await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
+        await page.locator('.original textarea').first().focus();
+        await page.keyboard.press('Control+Home');
+        await page.keyboard.insertText('追記');
+        await expectDownload('左', '追記甲\r\n乙\r\n😀\r\n');
+        await page.locator('.original textarea').first().focus();
+        await page.keyboard.press('Control+z');
+        await page.waitForFunction(async () => (await editorReady).editor.getModels()[0].getValue().startsWith('甲'));
+        await expectDownload('左', mixed);
+        for (const text of ['\uFEFF' + mixed, 'a\nb', 'a\r\nb\r\n', 'a\rb\r', '', '\uFEFFa\nb\n']) {
+            await openText(1, text);
+            await expectDownload('右', text);
+        }
+        await openText(0, 'a\nb\n');
+        await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
+        await openText(0, '\uFEFFa\nb\n');
+        await page.locator('#status').filter({hasText:'一致しています'}).waitFor();
+
         await page.setViewportSize({width:320, height:800});
         await page.reload();
         await page.locator('#panes .pane').first().waitFor();

@@ -1,4 +1,4 @@
-.tool-data { margin: 24px 0 0; border-top: 1px solid var(--rule); color: var(--sub); font-size: .875rem; line-height: 1.7; overflow-wrap: anywhere; }
+.tool-data { margin: 24px 0 0; border-top: 1px solid var(--rule); color: var(--sub); font-size: var(--ui-caption); line-height: 1.7; overflow-wrap: anywhere; }
 .tool-data summary { padding: 12px 0; color: var(--fg); font: inherit; cursor: pointer; }
 .tool-data p { margin: 0 0 10px; max-width: 72ch; }
 .tool-data a { color: var(--blue); text-decoration: underline; }

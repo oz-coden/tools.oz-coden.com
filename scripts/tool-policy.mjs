@@ -51,7 +51,7 @@ function editorViews(comparison) {
     const buttons = views.map(([id, label]) =>
         `<button class="view-button" data-view="${id}" aria-pressed="${id === 'split'}" aria-controls="workspace" type="button">${label}</button>`)
     return `<div class="view-controls">
-                <div class="view-switch" role="group" aria-label="表示モード">${buttons.join('')}</div>
+                <div class="view-switch ui-switch" role="group" aria-label="表示モード">${buttons.join('')}</div>
                 <button type="button" class="ui-button" id="expand-workspace" aria-label="作業領域を広げる" aria-pressed="false" title="作業領域を広げる"><!-- TOOL_ICON expand --><!-- TOOL_ICON shrink --></button>
             </div>`
 }
@@ -84,7 +84,7 @@ export function toolPage(html, tool, recovery) {
     <link rel="stylesheet" href="../vendor/ui/notice.css">
     <link rel="stylesheet" href="../vendor/ui/workspace.css">
     ${editor ? '<link rel="stylesheet" href="../vendor/ui/editor.css">\n    <script src="../vendor/ui/editor.js" defer></script>' : ''}
-    <link rel="stylesheet" href="${recovery?'recovery':'style'}.css">`
+    ${recovery?'':'<link rel="stylesheet" href="style.css">'}`
     const disclosure = `<details class="tool-data">
         <summary>入力データと外部通信</summary>
         <p>${policy.note}</p>

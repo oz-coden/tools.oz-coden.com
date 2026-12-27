@@ -16,7 +16,7 @@
                         <label for="folder-input" class="folder-label">データパックフォルダーを選択</label><input id="folder-input" type="file" webkitdirectory multiple>
                     </div>
                     <p class="ui-note">フォルダーでは <code>data/&lt;namespace&gt;/recipes/</code> または <code>recipe/</code> 内のJSONを読み込み、元のレシピIDを取得します。ZIPは展開してから選んでください。</p>
-                    <details class="paste-details"><summary>JSONを貼り付ける</summary><label for="paste-name">ファイル名</label><input id="paste-name" type="text" value="recipe.json" maxlength="200"><label for="paste-json">レシピJSON</label><textarea id="paste-json" spellcheck="false" autocomplete="off" placeholder='{"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:oak_log"}],"result":{"item":"minecraft:oak_planks","count":4}}'></textarea><div class="ui-actions tool-actions"><button id="paste-btn" type="button" class="ui-button ui-button-primary">貼り付けから変換</button><button id="sample-btn" type="button" class="ui-button">サンプルを入力</button></div></details>
+                    <details class="paste-details"><summary>JSONを貼り付ける</summary><label for="paste-name">ファイル名</label><input id="paste-name" type="text" value="recipe.json" maxlength="200"><label for="paste-json">レシピJSON</label><textarea class="ui-code-input" id="paste-json" spellcheck="false" autocomplete="off" placeholder='{"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:oak_log"}],"result":{"item":"minecraft:oak_planks","count":4}}'></textarea><div class="ui-actions tool-actions"><button id="paste-btn" type="button" class="ui-button ui-button-primary">貼り付けから変換</button><button id="sample-btn" type="button" class="ui-button">サンプルを入力</button></div></details>
                     <p class="ui-note">200ファイル・1ファイル1 MiB・合計10 MiBまで。新しく読み込むと現在の一覧を置き換えます。</p>
                 </section>
                 <section class="ui-panel" aria-labelledby="settings-heading">
@@ -38,8 +38,8 @@
             <section class="ui-panel merged-panel" aria-labelledby="merged-heading">
                 <div class="ui-between"><h2 class="tool-title" id="merged-heading"><!-- TOOL_ICON save -->3. まとめて保存</h2><span id="result-count" class="result-count">未変換</span></div>
                 <p class="ui-note merged-note">変換できたレシピを1つのイベントにまとめます。エラーのあるファイルは含めません。</p>
-                <label for="merged-output">KubeJSスクリプト</label><textarea id="merged-output" readonly spellcheck="false" placeholder="変換したコードがここに表示されます。"></textarea>
-                <div class="ui-actions tool-actions"><button id="copy-all" type="button" class="ui-button" disabled>まとめてコピー</button><button id="download-all" type="button" class="ui-button ui-button-primary" disabled>recipes.jsを保存</button></div>
+                <label for="merged-output">KubeJSスクリプト</label><textarea class="ui-code-input" id="merged-output" readonly spellcheck="false" placeholder="変換したコードがここに表示されます。"></textarea>
+                <div class="ui-actions tool-actions"><button id="copy-all" type="button" class="ui-button ui-button-quiet" disabled>まとめてコピー</button><button id="download-all" type="button" class="ui-button ui-button-primary" disabled>recipes.jsを保存</button></div>
                 <p id="export-status" class="ui-status" role="status"></p>
             </section>
         </div>

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { readFile, mkdir, access } = require('node:fs/promises');
+const { readFile, mkdir, access, readdir } = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
@@ -135,10 +135,17 @@ const server = siteServer();
                     assert.equal(match[2], createHash('sha256').update(content).digest('hex').slice(0, 12));
                 }
                 assert.match(html, /script\.js\?v=[a-f0-9]{12}|ui\.js\?v=[a-f0-9]{12}/);
-                for (const file of route ? ['LICENSE'] : ['LICENSE', 'vendor/ui/LICENSE']) {
+                const { isTermsFile } = await import('../scripts/public-files.mjs');
+                const source = path.join(__dirname, '../tools', route);
+                const originals = route ? (await readdir(source)).filter(isTermsFile).sort() : [];
+                const published = (await readdir(path.join(root,route))).filter(isTermsFile).sort();
+                assert.deepEqual(published, originals, 'Unexpected or missing notice in /' + route);
+                const probes = route ? ['LICENSE', 'COPYING', 'NOTICE'] : ['LICENSE', 'vendor/ui/LICENSE'];
+                for (const file of new Set([...probes, ...originals])) {
                     const response = await page.request.get(base + '/' + route + file);
-                    assert.equal(response.status(), route ? 200 : 404);
-                    if (route) assert.match(await response.text(), /The MIT License/);
+                    const exists = originals.includes(file);
+                    assert.equal(response.status(), exists ? 200 : 404, route + file);
+                    if (exists) assert.deepEqual(await response.body(), await readFile(path.join(source, file)));
                 }
             }
         });

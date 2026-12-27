@@ -12,7 +12,7 @@
         try { return JSON.parse(read(name, 'null')) ?? fallback; } catch (_) { return fallback; }
     };
     // Only the three allowed display preferences can cross hosts.
-    const shared = location.protocol === 'https:' && /^(?:(?:tools|play|link|share|github)\.)?oz-coden\.com$/.test(location.hostname);
+    const shared = location.protocol === 'https:' && /^(?:(?:tools|play|link|share|github|papers)\.)?oz-coden\.com$/.test(location.hostname);
     function sharedTheme() {
         if (!shared) return null;
         try { return document.cookie.match(/(?:^|;\s*)oz-theme=(dark|light|auto)(?:;|$)/)?.[1] ?? null; }
@@ -246,7 +246,7 @@
       const url=new URL(location.href);
       url.hash=url.search='';
       if(location.hostname==='play.oz-coden.com'&&new URLSearchParams(location.search).get('mode')==='expert')url.search='?mode=expert';
-      if(location.hostname==='oz-coden.com'){
+      if(['oz-coden.com','papers.oz-coden.com'].includes(location.hostname)){
         if(document.querySelector('[data-language]')){
           const lang=document.documentElement.lang;
           if(lang==='ja'||lang==='en')url.searchParams.set('lang',lang);

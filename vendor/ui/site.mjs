@@ -40,8 +40,9 @@ export function header({site,source,home,lang='ja',share=true}) {
     <nav class="ui-nav" aria-label="${t('共通ナビゲーション','Site navigation')}">
       <div class="oz-sections">
       ${menu('home','Home',[
-        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],['research/papers/',t('論文','Papers')],['blog/',t('ブログ','Blog')],['learn/',t('学ぶ','Learn')],
+        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],['blog/',t('ブログ','Blog')],['learn/',t('学ぶ','Learn')],
         ['about/',t('自己紹介','About')],['contact/',t('連絡先','Contact')],['https://github.oz-coden.com/','GitHub Pages'],['https://share.oz-coden.com/','Share']])}
+      ${menu('papers','Papers',[['en/','English'],['ja/',t('日本語','Japanese')]])}
       ${menu('tools','Tools',[['',t('ツール一覧','All tools')],...menus.tools.map(([path,ja,en])=>[path,t(ja,en)])])}
       ${menu('play','Play',[['errors/',t('エラー図鑑','Error games')],['awards/',t('実績と称号','Achievements')],...menus.play])}
       ${menu('link','Link',menus.link)}

@@ -28,10 +28,11 @@ editorReady.then(monaco => {
     // Monaco normalizes mixed line endings when creating a text model. Keep
     // the exact decoded UTF-8 (including BOM) for the loaded undo position.
     const originals = new Map();
+    function isOriginal(model) {
+        return originals.get(model)?.version === model.getAlternativeVersionId();
+    }
     function downloadText(model) {
-        const original = originals.get(model);
-        return original && original.version === model.getAlternativeVersionId()
-            ? original.text : model.getValue(undefined, true);
+        return isOriginal(model) ? originals.get(model).text : model.getValue(undefined, true);
     }
     function report(message, navigable = false) {
         statusLine.textContent = message;
@@ -87,16 +88,20 @@ editorReady.then(monaco => {
     diff.setModel({ original: models[0], modified: models[1] });
     changeView();
     setWrap();
-    models.forEach((model, i) => {
+    const refreshCounts = models.map((model, i) => {
         const count = document.querySelector(i ? '#right-count' : '#left-count');
         const hint = document.querySelector('#empty-hints').children[i];
         function describe() {
             const empty = model.getValueLength() === 0;
             hint.hidden = !empty;
-            count.textContent = (i ? '右' : '左') + '  ' + (empty ? 0 : model.getLineCount()).toLocaleString() + ' 行';
+            const lines = empty ? 0 : model.getLineCount();
+            // Only edited text uses Monaco's single line ending on download.
+            const format = lines > 1 && !isOriginal(model) ? (model.getEOL() === '\r\n' ? ' · CRLF' : ' · LF') : '';
+            count.textContent = (i ? '右' : '左') + '  ' + lines.toLocaleString() + ' 行' + format;
         }
         describe();
         model.onDidChangeContent(() => { describe(); report('比較中…'); });
+        return describe;
     });
     const panes = models.map((model, index) => {
         const side = index ? '右' : '左';
@@ -133,6 +138,7 @@ editorReady.then(monaco => {
                 if ((model.getValueLength() || originals.has(model)) && !confirm(side + 'の内容をファイルで置き換えますか？')) return;
                 model.setValue(text);
                 originals.set(model, { text, version: model.getAlternativeVersionId() });
+                refreshCounts[index]();
                 label.textContent = label.title = file.name;
             } catch {
                 if (readId === id) alert('読み込めませんでした。UTF-8のテキストファイルを選んでください。');

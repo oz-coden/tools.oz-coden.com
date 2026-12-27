@@ -67,16 +67,19 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         }
         const mixed = '甲\r\n乙\n😀\r\n';
         await openText(0, mixed);
+        assert.doesNotMatch(await page.locator('#left-count').innerText(), /LF/);
         await expectDownload('左', mixed);
         await openText(1, '甲\n乙\n😀\n');
         await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
         await page.locator('.original textarea').first().focus();
         await page.keyboard.press('Control+Home');
         await page.keyboard.insertText('追記');
+        assert.match(await page.locator('#left-count').innerText(), /CRLF$/);
         await expectDownload('左', '追記甲\r\n乙\r\n😀\r\n');
         await page.locator('.original textarea').first().focus();
         await page.keyboard.press('Control+z');
         await page.waitForFunction(async () => (await editorReady).editor.getModels()[0].getValue().startsWith('甲'));
+        assert.doesNotMatch(await page.locator('#left-count').innerText(), /LF/);
         await expectDownload('左', mixed);
         for (const text of ['\uFEFF' + mixed, 'a\nb', 'a\r\nb\r\n', 'a\rb\r', '', '\uFEFFa\nb\n']) {
             await openText(1, text);

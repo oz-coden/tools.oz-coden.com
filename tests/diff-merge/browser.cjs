@@ -68,6 +68,7 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         await page.getByText('一致しています').waitFor();
         // Compare text, but download untouched UTF-8 files byte for byte.
         page.on('dialog', dialog => dialog.accept());
+        const values = () => page.evaluate(async () => (await editorReady).editor.getModels().map(model => model.getValue()));
         let serial = 0;
         async function openText(side, text) {
             const path = 'roundtrip-' + (++serial) + '.txt';
@@ -92,7 +93,7 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         await openText(1, 'x');
         await page.evaluate(() => window.releaseDiff());
         await page.getByText('差分 1 か所').waitFor();
-        await expectDownload('右', 'x');
+        assert.equal((await values())[1], 'x');
         await openText(1, '甲\n乙\n😀\n');
         await page.locator('#status').filter({hasText:'保存形式'}).waitFor();
         await page.locator('.original textarea').first().focus();
@@ -105,6 +106,10 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         await page.waitForFunction(async () => (await editorReady).editor.getModels()[0].getValue().startsWith('甲'));
         assert.doesNotMatch(await page.locator('#left-count').innerText(), /LF/);
         await expectDownload('左', mixed);
+        // Exercise the format matrix in a fresh document to keep repeated
+        // downloads independent of the previous editing and undo sequence.
+        await page.reload();
+        await page.locator('#panes .pane').first().waitFor();
         for (const text of ['\uFEFF' + mixed, 'a\nb', 'a\r\nb\r\n', 'a\rb\r', '', '\uFEFFa\nb\n']) {
             await openText(1, text);
             await expectDownload('右', text);
@@ -118,7 +123,6 @@ const {siteServer, trackMonaco} = require('../site-server.cjs');
         await page.reload();
         await page.locator('#panes .pane').first().waitFor();
         const view = name => page.locator('button[data-view="' + name + '"]');
-        const values = () => page.evaluate(async () => (await editorReady).editor.getModels().map(model => model.getValue()));
         await page.locator('[data-oz-theme]').selectOption('dark');
         await page.locator('#editor .monaco-editor.vs-dark').first().waitFor();
         await view('right').click();

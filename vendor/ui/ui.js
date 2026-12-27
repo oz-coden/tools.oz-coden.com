@@ -114,46 +114,68 @@
       const hits=items.filter(x=>matches(x.text,terms));
       return terms.length ? hits.sort((a,b)=>score(b)-score(a)) : hits;
     }
-    // Private filter terms stay in the fragment. Category changes can be undone
-    // with Back; typing replaces the current entry rather than adding keystrokes.
-    function bindDirectory(onChange,root=document.getElementById('filters')){
+    // Only explicit directory filters belong in history. Progress, files and
+    // other form controls never enter the URL. Use stable select values.
+    function bindDirectory(onChange,root=document.getElementById('filters'),extra=[]){
       const query=root.querySelector('input'), category=root.querySelector('select'), reset=root.querySelector('#reset');
+      const fields=new Map([['q',query]]);
+      if(category)fields.set('group',category);
+      for(const el of extra)fields.set(el.dataset.filter,el);
+
+      // Preserve native section URLs when no filters are active.
+      function fragment(section){
+        const params=new URLSearchParams();
+        for(const [key,el] of fields){
+          const value=el.type==='checkbox'?(el.checked?'1':''):el.value;
+          if(value)params.set(key,value);
+        }
+        if(section&&params.size)params.set('section',section);
+        return params.toString()||section||'';
+      }
+      function section(id){
+        return id?.startsWith('section-')?document.getElementById(id):null;
+      }
+      function render(source=null){
+        if(!source||root.contains(source))onChange();
+        root.dispatchEvent(new CustomEvent('directorychange',{detail:source}));
+      }
       function restore(){
-        // In-page section links move the viewport, not the active filters.
+        // Native jumps replace the fragment. Snapshot the filters on the
+        // new history entry so Back/Forward also restores the preceding set.
         const hash=location.hash.slice(1);
-        if(hash && document.getElementById(hash)){
-          if(history.state?.directoryFilters==null){
-            history.replaceState({...history.state,directoryFilters:filters().toString()},'');
-          }
+        if(section(hash)&&history.state?.directoryFilters==null){
+          history.replaceState({...history.state,directoryFilters:fragment(hash)},'');
         }
         const params=new URLSearchParams(history.state?.directoryFilters??hash);
-        query.value=params.get('q')||'';
-        if(category){
-          category.value=params.get('group')||'';
-          if(category.selectedIndex<0)category.selectedIndex=0;
+        for(const [key,el] of fields){
+          if(el.type==='checkbox')el.checked=params.get(key)==='1';
+          else{
+            el.value=params.get(key)||'';
+            if(el.selectedIndex<0)el.selectedIndex=0;
+          }
         }
-        onChange();
+        render();
+        section(params.get('section'))?.scrollIntoView();
       }
-      function filters(){
-        const params=new URLSearchParams();
-        if(query.value)params.set('q',query.value);
-        if(category?.value)params.set('group',category.value);
-        return params;
-      }
-      function update(push){
-        onChange();
-        if(location.protocol==='file:')return;
+      function update(source,push){
         const url=new URL(location.href);
-        const directoryFilters=filters().toString();
+        const hash=url.hash.slice(1);
+        const jump=section(new URLSearchParams(hash).get('section')||hash);
+        const directoryFilters=fragment(root.contains(source)?'':jump?.id);
         url.hash=directoryFilters;
-        if(url.href!==location.href)history[push?'pushState':'replaceState']({...history.state,directoryFilters},'',url);
+        if(url.protocol!=='file:'&&url.href!==location.href){
+          history[push?'pushState':'replaceState']({...history.state,directoryFilters},'',url);
+        }
+        render(source);
       }
-      query.addEventListener('input',()=>update(false));
-      category?.addEventListener('change',()=>update(true));
+      for(const el of fields.values()){
+        const push=el.type!=='search';
+        el.addEventListener(push?'change':'input',()=>update(el,push));
+      }
       if(reset)reset.onclick=()=>{
         query.value='';
         if(category)category.value='';
-        update(true);
+        update(reset,true);
         query.focus();
       };
       window.addEventListener('popstate',restore);

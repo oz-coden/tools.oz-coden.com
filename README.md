@@ -2,6 +2,8 @@
 
 [tools.oz-coden.com](https://tools.oz-coden.com/) で使えるブラウザツールのソース、共通 UI、テストをまとめています。ツール本体はこのリポジトリから公開します。
 
+[開発環境](#開発) · [ツールの追加](#ツールを追加する) · [画面の構成](#ツール画面の構成) · [通信と保存](#共通テンプレートと通信の例外) · [Web IDE の復旧](#web-ide-の下書きと復旧) · [配信](#cloudflare-workers-static-assets)
+
 ## ツール
 
 <!-- catalog:start -->
@@ -29,19 +31,26 @@
 npm ci
 npx playwright install --with-deps --only-shell chromium
 npm run check
-python3 -m http.server 8000 --directory _site
+python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
-最後のコマンドはローカルで閲覧する場合の例です。Python 3 が必要です。通常の編集時は npm run build で再生成し、http://localhost:8000/ を開きます。Monaco Editor は npm ci で取得し、ビルド時に必要なモジュールとライセンスを配信先へ出力します。
+最後のコマンドはローカルで閲覧する場合の例です。Python 3 が必要です。通常の編集時は npm run build で再生成し、`http://127.0.0.1:8000/` を開きます。Monaco Editor は npm ci で取得し、ビルド時に必要なモジュールとライセンスを配信先へ出力します。
 
 - tools/ 以下に各ツールの公開対象を置きます。共通 UI は vendor/ui/ からビルド時に _site/vendor/ui/ に一度だけコピーします。各ツールと復旧ページは同じハッシュ付き URL を参照します。ローカルでも _site/ を配信ルートにしてください。
-- 新規追加時は catalog.json に一意の slug、title、category、description を登録し、tools/{slug}/ に index.html と LICENSE を含めます。専用テストは tests/{slug}/ に置きます。
-- 日本語名のツールには英語メニュー用の titleEn も指定できます。`npm run sync:catalog` でこの README の表を再生成できます。
 - 一覧と公開ツールの URL から `sitemap.xml` と `robots.txt` をビルド時に生成します。復旧画面とエラーページは含めません。
 - サイト全体の同期で、表、共通メニュー、横断検索、作品一覧の紹介と起動リンクを更新します。共有画像はメインサイトのビルドで生成するため、その更新を先に公開します。
 - npm run check は静的サイト生成、専用テスト、一覧とツールを横断するブラウザテストを実行します。テスト結果は test-results/ に出力します。
 - npm run vendor は Markdown 用の marked と DOMPurify をロック済みパッケージから更新します。ライセンスも確認してください。
 - origins.json には移行元のコミットを記録しています。旧リポジトリへの変更は自動で取り込みません。
+
+### ツールを追加する
+
+1. [一覧データ](catalog.json) の `tools` に `slug`、`title`、`category`、`description` を追加します。必要に応じて英語メニューの `titleEn` も指定します。`slug` は小文字英数字をハイフンでつないだ未使用の名前にします。`vendor` は予約済みです。
+2. `tools/<slug>/` に `index.html`、`LICENSE`、必要なスタイルやスクリプトを置きます。[文字数カウントの例](tools/text-analyzer/index.html) と [画面の構成](#ツール画面の構成) を参照してください。ビルド後の URL は `/<slug>/` です。テスト用の入力は配信用ディレクトリの外に置きます。
+3. [通信と保存の設定](scripts/tool-policy.mjs) に同じ `slug` で説明を登録します。テンプレートの必須コメントと通信が生じる操作の表示は [共通テンプレート](#共通テンプレートと通信の例外) に従います。
+4. `tests/<slug>/` に `*.test.cjs`（Node のテスト）または `*.cjs`（直接実行する検査）を置きます。[横断テスト](tests/browser.cjs) は生成した一覧と各ツールを開きます。
+5. `npm run sync:catalog` でこの README の表を更新し、`npm run check` を実行します。表の生成範囲は直接編集しません。`tools/` のディレクトリ名と台帳の `slug` は一致させます。
+6. 管理者はサイト間の同期を行い、一覧・作品紹介・横断検索・メニュー・共有画像を確認します。ツールの実装だけを変更した場合は、台帳の再登録は不要です。
 
 ### エディターの読み込み
 
@@ -73,6 +82,10 @@ GitHub Actions はプルリクエストと main への変更を検証します�
 - 入力は原則としてブラウザ内で処理します。Nexus は検索時に検索条件を選択先に渡し、Markdown は明示的に許可した場合に画像を取得します。Web IDE のコードは実行中に外部サービスへ通信できます。復旧ページはコードを実行しません。
 - Web IDE のプレビューは編集画面の CSP を継承しない専用ページで実行します。sandbox に allow-same-origin を付与しないでください。実行対象は一度限りの MessageChannel で受け取り、URL には含めません。プレビュー本体は _headers の no-transform で自動書き換えから除外します。
 - Cloudflare Web Analytics はゾーン側の自動挿入に対応します。静的ファイルに計測タグは含めません。許可対象は計測スクリプトと tools.oz-coden.com の /cdn-cgi/rum に限定し、機能に使う例外は上記の設定で管理します。テストでは計測先を模擬し、実際のアクセスは送信しません。
+
+### 差分比較の保存を確認する
+
+改行が LF、CRLF、混在のファイルを左右に読み込んで編集せずに保存し、元のバイト列と比較します。片側だけ編集した場合は、もう片方も確認します。
 
 ### Web IDE の下書きと復旧
 

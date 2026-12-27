@@ -18,10 +18,6 @@ const workspace = document.getElementById('workspace');
 const stopButton = document.getElementById('stop-preview');
 const runState = document.getElementById('run-state');
 const position = document.getElementById('file-position');
-const moreActions = document.getElementById('more-actions');
-moreActions.addEventListener('click', () => {
-    moreActions.setAttribute('aria-expanded', String(moreActions.getAttribute('aria-expanded') !== 'true'));
-});
 const resetDialog = document.getElementById('reset-dialog');
 
 function codes() {

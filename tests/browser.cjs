@@ -373,6 +373,15 @@ const server = siteServer();
                     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                     await more.click();
                     if (route === 'markdown-editor') {
+                        // Browser accessibility names can differ from DOM label lookups.
+                        const session = await page.context().newCDPSession(page);
+                        try {
+                            const { nodes } = await session.send('Accessibility.getFullAXTree');
+                            assert.ok(nodes.some(node => !node.ignored && node.role.value === 'textbox'
+                                && node.name?.value === 'Markdown'), 'The mobile editor must have a name');
+                        } finally {
+                            await session.detach();
+                        }
                         const input = await page.locator('#markdown-input').boundingBox();
                         assert.ok(input.y + 80 <= 844, 'Markdown input is visible at ' + width);
                     }

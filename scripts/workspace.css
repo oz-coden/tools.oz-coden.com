@@ -4,8 +4,7 @@
     --tool-pad: clamp(16px, 2vw, 24px);
 }
 @media screen {
-    .ui-main { width: min(1248px, 100%); padding-top: 20px; }
-    .ui-heading { margin-bottom: 22px; }
+    .ui-main { width: min(1248px, 100%); padding-top: 20px; --ui-heading-gap:22px; }
     .ui-heading h1 { margin: 0 0 6px; }
     .ui-description { max-width: 52em; text-wrap: balance; }
     .ui-panel { padding: var(--tool-pad); }
@@ -83,8 +82,7 @@
 }
 @media (max-width: 640px) {
     :root { --ui-panel-gap: 16px; }
-    .ui-main { padding-top: 12px; }
-    .ui-heading { margin-bottom: 16px; }
+    .ui-main { padding-top: 12px; --ui-heading-gap:16px; }
     .ui-actions { gap: 8px; }
     .ui-button { padding-inline: 12px; }
     .ui-panel > .ui-actions > .ui-button, .tool-actions > .ui-button { flex: 1 1 auto; }

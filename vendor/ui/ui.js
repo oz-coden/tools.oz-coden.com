@@ -119,7 +119,14 @@
     function bindDirectory(onChange,root=document.getElementById('filters')){
       const query=root.querySelector('input'), category=root.querySelector('select'), reset=root.querySelector('#reset');
       function restore(){
-        const params=new URLSearchParams(location.hash.slice(1));
+        // In-page section links move the viewport, not the active filters.
+        const hash=location.hash.slice(1);
+        if(hash && document.getElementById(hash)){
+          if(history.state?.directoryFilters==null){
+            history.replaceState({...history.state,directoryFilters:filters().toString()},'');
+          }
+        }
+        const params=new URLSearchParams(history.state?.directoryFilters??hash);
         query.value=params.get('q')||'';
         if(category){
           category.value=params.get('group')||'';
@@ -127,14 +134,19 @@
         }
         onChange();
       }
+      function filters(){
+        const params=new URLSearchParams();
+        if(query.value)params.set('q',query.value);
+        if(category?.value)params.set('group',category.value);
+        return params;
+      }
       function update(push){
         onChange();
         if(location.protocol==='file:')return;
-        const url=new URL(location.href),params=new URLSearchParams();
-        if(query.value)params.set('q',query.value);
-        if(category?.value)params.set('group',category.value);
-        url.hash=params.toString();
-        if(url.href!==location.href)history[push?'pushState':'replaceState'](history.state,'',url);
+        const url=new URL(location.href);
+        const directoryFilters=filters().toString();
+        url.hash=directoryFilters;
+        if(url.href!==location.href)history[push?'pushState':'replaceState']({...history.state,directoryFilters},'',url);
       }
       query.addEventListener('input',()=>update(false));
       category?.addEventListener('change',()=>update(true));
@@ -166,6 +178,40 @@
       }
     }
 
+    // A publication catalog can outlive a deployment of the main search index.
+    const hasPapers=document.currentScript?.hasAttribute('data-paper-search');
+    async function readCatalog(url){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),5000);
+      try{
+        const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+        if(!response.ok)throw Error('Index unavailable');
+        const rows=await response.json();
+        if(!Array.isArray(rows)||!rows.length||!rows.every(row=>
+          Array.isArray(row)&&row.length>=4&&row.slice(0,4).every(v=>typeof v==='string')&&
+          row[3].startsWith('https://')&&
+          (row[5]==null||Array.isArray(row[5])&&row[5].length===3&&row[5].every(v=>typeof v==='string'))
+        ))throw Error('Invalid index');
+        return rows;
+      }finally{clearTimeout(timeout)}
+    }
+    async function loadCatalog(){
+      const remote=readCatalog('https://oz-coden.com/search-index.json');
+      if(!hasPapers)return {rows:await remote};
+      const [local,global]=await Promise.allSettled([readCatalog('/papers-index.json'),remote]);
+      if(local.status==='rejected'&&global.status==='rejected')throw Error('No search index');
+      if(local.status==='rejected')return {rows:global.value,partial:true};
+      if(global.status==='rejected')return {rows:local.value,partial:true};
+      const other=global.value.filter(row=>!row[3].startsWith('https://papers.oz-coden.com/')&&
+        !row[3].startsWith('https://oz-coden.com/research/papers/'));
+      return {rows:local.value.concat(other)};
+    }
+    function resultUrl(row,en){
+      if(!hasPapers||!row[5]||!row[3].startsWith('https://oz-coden.com/'))return row[3];
+      const url=new URL(row[3]);
+      url.searchParams.set('lang',en?'en':'ja');
+      return url.href;
+    }
     let catalog;
     function openSearch(opener){
       const en=document.documentElement.lang==='en';
@@ -191,13 +237,14 @@
       dialog.showModal();
       input.focus();
       status.textContent=t('読み込み中…','Loading…');
-      let items=[];
+      let items=[],partial=false;
       function update(){
         const hits=ranked(items,input.value);
         status.textContent=hits.length?t(hits.length+'件 · 検索語は送信されません',hits.length+' results · Local search'):t('該当なし。別の言葉で検索してください。','No matches. Try another term.');
+        if(partial)status.textContent+=t('（取得できた索引のみ）',' (partial index)');
         results.replaceChildren(...hits.map(({row,intro})=>{
           const [type,title,summary]=en&&row[5]?row[5]:row;
-          const url=row[3];
+          const url=resultUrl(row,en);
           const a=document.createElement('a'), tag=document.createElement('small'), desc=document.createElement('span');
           tag.textContent=type;
           desc.textContent=summary;
@@ -207,7 +254,7 @@
           if(!intro)return a;
           const pair=document.createElement('div'),info=a.cloneNode(false);
           pair.className='oz-pair';
-          info.href=intro[3];
+          info.href=resultUrl(intro,en);
           info.textContent=t('紹介','About');
           info.setAttribute('aria-label',title+t('の紹介',' overview'));
           pair.append(a,info);
@@ -230,10 +277,11 @@
           (next?links[index+1]:links[index-1]||input)?.focus();
         }
       });
-      catalog??=fetch('https://oz-coden.com/search-index.json',{credentials:'omit',referrerPolicy:'no-referrer'})
-        .then(r=>{if(!r.ok)throw Error();return r.json()});
-      catalog.then(rows=>{
-        items=searchItems(rows);
+      catalog??=loadCatalog();
+      catalog.then(index=>{
+        partial=!!index.partial;
+        if(partial)catalog=null;
+        items=searchItems(index.rows);
         input.oninput=update;
         update();
       }).catch(()=>{

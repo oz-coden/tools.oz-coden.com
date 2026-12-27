@@ -51,10 +51,7 @@
 }
 #more-actions { display: none; }
 @media (max-width: 760px) {
-    .ui-main.ui-wide { padding-top: 8px; }
-    .ui-heading { margin-bottom: 12px; }
     .ui-heading .ui-eyebrow, .ui-heading .ui-description, .long-label { display: none; }
-    .ui-heading h1 { font-size: 1.25rem; margin-bottom: 0; }
     .document-bar { display: grid; grid-template-columns: 1fr 1fr 1fr var(--ui-control-height); padding: 8px; }
     .document-bar .run-actions, .document-bar .save-actions { display: contents; }
     #more-actions { display: inline-flex; }

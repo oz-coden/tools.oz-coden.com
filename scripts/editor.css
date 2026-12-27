@@ -50,6 +50,8 @@
     .expanded-editor .workspace { min-height: calc(100dvh - 210px); }
 }
 @media (max-width: 760px) {
+    .ui-main.ui-wide { --ui-workspace-title:var(--ui-editor-title); --ui-heading-gap:8px; padding-top:8px; }
+    .ui-wide .ui-heading h1 { margin-bottom:0; }
     .workspace { grid-template-columns: minmax(0, 1fr); }
     .document-bar { padding: 12px; }
     .document-bar .ui-actions { width: 100%; gap: 8px; }

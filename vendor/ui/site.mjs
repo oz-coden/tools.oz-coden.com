@@ -20,7 +20,7 @@ export function crumbs(items,lang='ja'){
 const mainId='oz-main'
 export const mainTarget=`id="${mainId}" tabindex="-1"`
 
-export function header({site,source,home,lang='ja',share=true}) {
+export function header({site,source,home,lang='ja',share=true,englishBlog=true}) {
   const en=lang==='en'
   const t=(ja,english)=>en?english:ja
   const menu=(id,label,items)=>{
@@ -41,7 +41,7 @@ export function header({site,source,home,lang='ja',share=true}) {
     <nav class="ui-nav" aria-label="${t('共通ナビゲーション','Site navigation')}">
       <div class="oz-sections">
       ${menu('home','Home',[
-        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],[origin+'blog/',t('ブログ','Blog (JA)')],['learn/',t('学ぶ','Learn')],
+        ['projects/',t('作品','Projects')],['research/',t('研究','Research')],[englishBlog?'blog/':origin+'blog/',t('ブログ',englishBlog?'Blog':'Blog (JA)')],['learn/',t('学ぶ','Learn')],
         ['about/',t('自己紹介','About')],['contact/',t('連絡先','Contact')],['https://github.oz-coden.com/','GitHub Pages'],['https://share.oz-coden.com/','Share']])}
       ${menu('papers','Papers',[['en/','English'],['ja/',t('日本語','Japanese')]])}
       ${menu('tools','Tools',[['',t('ツール一覧','All tools')],...menus.tools.map(([path,ja,en])=>[path,t(ja,en)])])}

@@ -50,6 +50,11 @@ export const menus = {
       "diff-merge/",
       "テキスト差分比較",
       "Text Compare"
+    ],
+    [
+      "irodori/",
+      "いろどり",
+      "Irodori"
     ]
   ],
   "play": [

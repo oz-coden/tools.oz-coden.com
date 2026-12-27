@@ -5,6 +5,9 @@ const endpoint = 'https://tools.oz-coden.com/cdn-cgi/rum'
 const escape = value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const local = '入力内容はこのブラウザ内で処理します。ツールから外部へ送信したり、下書きとして保存したりしません。'
 const policies = {
+    'irodori': {
+        note: '回答と結果はこのページのメモリ内だけで処理し、外部に送信しません。再読み込みや画面を閉じると失われます。印刷やPDF保存を選んだ場合は手元に残ります。研究記事や外部資料を開くと、それぞれのページに接続します。'
+    },
     '2d-code-generator': { library: 'NayukiのQR Code generator', images: 'blob:', note: local },
     'dummy-text-generator': { note: local },
     'json-visualizer': { note: local },

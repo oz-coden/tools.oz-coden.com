@@ -64,6 +64,13 @@
       "category": "テキスト",
       "description": "左右に貼り付けるか、ファイルをドロップして比較。異なる行と文字を色分けし、編集すると差分を更新します。",
       "titleEn": "Text Compare"
+    },
+    {
+      "slug": "irodori",
+      "title": "いろどり",
+      "category": "自己理解",
+      "description": "回答に合わせて質問が変わる性格テスト。5つの傾向と、その中の違いを振り返れます。",
+      "titleEn": "Irodori"
     }
   ]
 }

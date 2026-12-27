@@ -1,0 +1,132 @@
+<!-- TOOL_HEAD -->
+<script defer src="core/engine.js"></script>
+<script defer src="core/profile.js"></script>
+<script defer src="core/edition.js"></script>
+<script defer src="core/evidence.js"></script>
+<script defer src="results.js"></script>
+<script defer src="research.js"></script>
+<script defer src="core/theme-data.js"></script>
+<script defer src="core/themes.js"></script>
+<script defer src="core/decisions.js"></script>
+<script defer src="core/decision-stats.js"></script>
+<script defer src="decision-views.js"></script>
+<script defer src="theme-views.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<!-- SITE_HEADER -->
+<main class="ui-main ui-directory iroMain">
+  <div class="iroIntro" id="welcome" tabindex="-1">
+    <!-- TOOL_HEADING -->
+    <svg class="figure" aria-hidden="true" viewBox="0 0 368 176" fill="none">
+      <defs>
+        <pattern id="iro-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="8" cy="8" r="1.1" fill="var(--rule)"/>
+        </pattern>
+      </defs>
+      <rect width="368" height="176" fill="url(#iro-grid)"/>
+      <path d="M0 88H368M184 0V176" stroke="var(--rule)"/>
+      <g stroke="var(--green)" stroke-width="2.4">
+        <path d="M24 48C56 48 66 132 104 132S149 88 184 88 222 36 264 36 311 106 344 106"/>
+        <g fill="var(--bg)">
+          <circle cx="24" cy="48" r="5"/><circle cx="104" cy="132" r="5"/>
+          <circle cx="264" cy="36" r="5"/><circle cx="344" cy="106" r="5"/>
+        </g>
+      </g>
+      <g stroke="var(--blue)" stroke-width="2.4">
+        <path d="M24 117C61 117 62 36 104 36S146 88 184 88 224 134 264 134 311 60 344 60"/>
+        <g fill="var(--bg)">
+          <circle cx="24" cy="117" r="5"/><circle cx="104" cy="36" r="5"/>
+          <circle cx="264" cy="134" r="5"/><circle cx="344" cy="60" r="5"/>
+        </g>
+      </g>
+      <circle cx="184" cy="88" r="6.5" stroke="var(--bg)" stroke-width="2" fill="var(--orange)"/>
+    </svg>
+  </div>
+  <div id="irodori">
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+<defs>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6.1a11.5 11.5 0 0 0-10-1V19c3.7-1.2 7-.9 10 1 3-1.9 6.3-2.2 10-1V5.1a11.5 11.5 0 0 0-10 1Zm0 0V20"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9c.1-3.8 6.5-3.8 6.2 0-.1 2.4-3.2 2.1-3.2 4.7M12 17h.01" stroke-width="2.15"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1.9"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M5.2 18.8C-2 4 15 6.8 20.5 2.5c.7 13.2-4.8 20-15.3 16.3ZM3 22l11-11"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+<symbol id="redo" viewBox="0 0 24 24"><path d="M4.3 5.5V11h5.5M4.5 10a8 8 0 1 1 .9 6"/></symbol>
+<symbol id="step" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9h.01" stroke-width="2.2"/></symbol>
+<symbol id="print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2m-12-3h12v7H6zM18 11h1"/></symbol>
+<symbol id="compare" viewBox="0 0 24 24"><circle cx="8.5" cy="12" r="6.5"/><circle cx="15.5" cy="12" r="6.5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.6 4.6L19 7"/></symbol>
+</defs></svg>
+    <div id="top">
+      <nav class="wrap" aria-label="いろどり">
+        <div class="navlinks">
+          <a href="#test" id="testLink" aria-current="page">性格テスト</a>
+          <a href="#research" id="noteLink" class="tool-title"><!-- TOOL_ICON stats -->研究ノート</a>
+        </div>
+        <button type="button" data-action="help" class="helpBtn" aria-label="使い方・よくある質問"><svg class="ico"><use href="#help"/></svg><span>使い方</span></button>
+      </nav>
+    </div>
+  <div class="wrap" id="test">
+    <div id="home">
+      <div class="ui-list" role="group" aria-label="テストを選ぶ">
+        <div class="ui-entry">
+          <button type="button" class="ui-item" data-start="joint" data-color="blue">
+            <span class="ui-eyebrow">24〜36問</span>
+            <span class="courseName">じっくりテスト</span>
+            <span class="courseText">5つの傾向を得点で見て、同じ傾向の中にある違いも確かめます。</span>
+            <span class="ui-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="ui-entry">
+          <button type="button" class="ui-item" data-start="short" data-color="green">
+            <span class="ui-eyebrow">4〜20問</span>
+            <span class="courseName">さくっとテスト</span>
+            <span class="courseText">内訳の比較に絞って試します。5つの傾向の得点は表示しません。</span>
+            <span class="ui-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="ui-entry">
+          <button type="button" class="ui-item" data-start="solo" data-color="violet">
+            <span class="ui-eyebrow">1問から</span>
+            <span class="courseName">テーマから選ぶ</span>
+            <span class="courseText">感情の表現、衝動性など、8つのテーマから気になるものを選べます。</span>
+            <span class="ui-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="ui-entry" id="trialHome">
+          <button type="button" class="ui-item" data-action="trial-home" data-color="orange">
+            <span class="ui-eyebrow">特集 · 4問</span>
+            <span class="courseName">試す速さと、決める前の確認</span>
+            <span class="courseText">小さな体験と大きな決断で、行動のしかたはどう変わるでしょうか。</span>
+            <span class="ui-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+      <div class="notes">
+        <p><svg class="ico"><use href="#lock"/></svg>回答はブラウザ内で処理します。保存・送信はしません。</p>
+        <p>隣の選択肢と迷ったら「2つで迷う」で両方を残せます。<br>内訳の照合は1組につき3〜6問。テーマの深掘りは1〜2問、照合は2問。どちらも任意です。</p>
+      </div>
+      <noscript>テストを始めるにはブラウザで JavaScript を有効にしてください。</noscript>
+    </div>
+    <section id="run" hidden aria-label="性格テスト"></section>
+  </div>
+  <div id="research" class="reading wrap" hidden></div>
+
+<footer id="footer" class="wrap">
+  <span>いろどり <span class="beta">ベータ版 0.4</span></span>
+  <p>英語の公開回答をもとにした試作です。日本語での精度は未検証です。</p>
+  <button data-action="privacy">回答の取り扱い</button>
+</footer>
+<dialog id="modal" aria-labelledby="dialogTitle">
+  <div class="dialogHead">
+    <h2 id="dialogTitle"></h2>
+    <button class="iconButton" data-action="close" aria-label="閉じる"><svg class="ico"><use href="#x"/></svg></button>
+  </div>
+  <div id="dialogBody"></div>
+</dialog>
+    <p class="readMore"><a href="https://oz-coden.com/blog/irodori/" target="_blank" rel="noopener noreferrer">開発記事を読む　性格テストは、何問でやめていい？<span class="sr">（新しいタブ）</span></a></p>
+  </div>
+</main>
+</body>
+</html>

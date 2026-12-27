@@ -1,3 +1,4 @@
+import { copyPublic } from './public-files.mjs';
 import { buildEditors } from './monaco/build.mjs';
 import { toolIcons } from './tool-icons.mjs';
 import { securityMeta, toolPage } from './tool-policy.mjs';
@@ -35,20 +36,11 @@ async function copySharedUI() {
     }
     await writeFile(join(output, 'shared-ui.json'), JSON.stringify({ source: manifest.source, files }, null, 2) + '\n');
 }
-const excluded = new Set(['node_modules', 'tests', 'scripts', 'package.json', 'package-lock.json', 'README.md', 'CNAME']);
-async function copyPublic(from, to) {
-    await mkdir(to, { recursive: true });
-    for (const entry of await readdir(from, { withFileTypes: true })) {
-        if (entry.name.startsWith('.') || excluded.has(entry.name)) continue;
-        if (entry.isDirectory()) await copyPublic(join(from, entry.name), join(to, entry.name));
-        else if (entry.isFile() && (entry.name === 'LICENSE' || /\.(?:html|css|js|json|txt|svg|png|jpe?g|webp|ico|woff2?)$/i.test(entry.name))) await cp(join(from, entry.name), join(to, entry.name));
-    }
-}
 for (const tool of catalog.tools) {
     const { slug } = tool;
     const destination = join(output, slug);
     await copyPublic(join(root, 'tools', slug), destination);
-    for (const file of ['index.html', 'LICENSE']) await readFile(join(destination, file));
+    await readFile(join(destination, 'index.html'));
     const markup = header({site:'tools', home:'../', source:'https://github.com/oz-coden/tools.oz-coden.com/tree/main/tools/'+slug});
     for (const name of ['index.html', ...(slug==='webpage-ide'?['recovery.html']:[])]) {
         const file = join(destination,name);

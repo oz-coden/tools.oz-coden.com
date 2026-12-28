@@ -59,6 +59,10 @@ export const menus = {
   ],
   "play": [
     [
+      "aurora-rhythm/",
+      "Aurora Rhythm"
+    ],
+    [
       "errors/418/",
       "418 · I'm not a teapot"
     ],

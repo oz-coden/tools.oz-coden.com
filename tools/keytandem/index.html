@@ -9,6 +9,7 @@
             <div class="line top">
                 <div class="line comparison-title">
                     <h2 class="tool-title"><!-- TOOL_ICON compare -->ファイル比較 <span id="example">サンプル</span></h2>
+                    <button class="ui-button ui-button-quiet" id="update-example">更新例を試す</button>
                     <a href="#summary">一覧へ ↓</a>
                 </div>
                 <div class="line">
@@ -22,7 +23,16 @@
                 <button class="ui-button" id="add-key">＋ キーを追加</button>
                 <button class="ui-button" id="sync">欠落を一括追加</button>
                 <button class="ui-button" id="template">翻訳ファイルを作成</button>
+                <button class="ui-button" id="open-previous">旧原文を開く</button>
             </div>
+            <section id="revision" hidden aria-label="原文の更新">
+                <div class="line">
+                    <strong id="revision-name"></strong>
+                    <button class="ui-button ui-button-quiet" id="close-previous">旧原文を外す</button>
+                </div>
+                <div class="line" id="update-filters"></div>
+                <p>要確認は、原文が変わり対象に値があるキーです。訳を編集しても原文の差分は残ります。</p>
+            </section>
             <div id="message" role="alert"></div>
             <div class="line controls">
                 <input id="query-key" type="search" aria-label="キー・値を検索" placeholder="キー・値を検索">
@@ -61,6 +71,8 @@
             <summary>使い方と対応範囲</summary>
             <p>「開く」で2件までまとめて選べます。検索欄は左右の値とキーが対象です。エラー・警告・情報の件数を押すと絞り込み、もう一度押すと解除します。値を選択して編集し、「確定」または Ctrl / ⌘ + Enter で反映、Esc でキャンセルします。欠落キーは「追加」から入力できます。元のファイルは変更されません。各列の「保存」で内容を確認し、ダウンロードしてください。</p>
             <p>基準を切り替えると欠落の方向が変わります。検査ルールの設定と絞り込みは独立しています。翻訳では {player} などの名前付き変数に加え、%s、%d、%1$s などの引数番号・型・個数を比較します。%% は引数を消費しません。</p>
+            <p>新原文と翻訳を開き、新原文を基準にして「旧原文を開く」を選ぶと、旧版の値を行内で比較できます。基準を切り替えるか基準ファイルを開き直すと旧原文は外れます。旧原文は読み取り専用です。</p>
+            <p>同じ階層で新旧それぞれに一度だけ出る同一の原文は、改名の候補になります。新しいキーに値がない場合に限り、「訳を引き継ぐ」で翻訳の旧キーを改名できます。一括追加の前に確認してください。</p>
             <p>「欠落を一括追加」は絞り込みにかかわらず基準にだけあるキーをすべて追加します。「翻訳ファイルを作成」では基準の構造から別ファイルを生成します。各行の「…」からキーの名前変更と削除ができます。階層を選ぶとその配下も対象になります。</p>
             <p>UTF-8 のマッピング形式に対応します。配列や複雑な構文は編集に制限があります。Properties は平坦な文字列のみ、TOML は null 非対応です。別形式への変換ではコメントと書式は引き継がれません。</p>
             <a href="https://github.com/oz-coden/KeyTandem">Core と CLI の説明</a> · <a href="NOTICE.txt">使用ライブラリ</a>

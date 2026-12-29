@@ -2,6 +2,10 @@ import {
     parse,
     align,
     inspectRow,
+    reviewUpdates,
+    carryTranslation,
+    type SourceUpdate,
+    type Row,
     setValue,
     addKey,
     renameKey,
@@ -25,6 +29,7 @@ import {
 } from '../../vendor/keytandem/index';
 
 export {
+    type SourceUpdate,
     formats,
     levels,
     presets,
@@ -98,6 +103,9 @@ export class Doc {
         next.saved = undefined;
         return next;
     }
+    carry(previous: Doc, reference: Doc, path: string[]) {
+        return carryTranslation(previous.data, reference.data, this.text, this.format, path);
+    }
     fillFrom(reference: Doc, mode: Fill) {
         return syncMissing(reference.data, this.text, this.format, mode);
     }
@@ -131,18 +139,58 @@ export class Doc {
     }
 }
 
-export function rowsFor(pair: Pair, rules: Rules, ref: Side) {
+export type DisplayRow = Row & {
+    name: string;
+    findings: ReturnType<typeof inspectRow>['findings'];
+    filters: Rule[];
+    placeholders?: ReturnType<typeof inspectRow>['placeholders'];
+    update?: SourceUpdate;
+    contextOnly?: boolean;
+};
+
+export function rowsFor(pair: Pair, rules: Rules, ref: Side, previous?: Doc): DisplayRow[] {
     const rows = align(pair[0]?.data ?? new Map(), pair[1]?.data ?? new Map());
     const paired = pair.every(Boolean);
-    return rows.map((row) => {
+    const updates = new Map<string, SourceUpdate>();
+    if (previous && pair[ref]) {
+        const target = pair[ref ? 0 : 1]?.data ?? new Map();
+        for (const u of reviewUpdates(previous.data, pair[ref]!.data, target))
+            updates.set(JSON.stringify(u.path), u);
+    }
+    const result: DisplayRow[] = rows.map((row) => {
         const { matches, findings, placeholders } = paired
             ? inspectRow(row, rules, ref === 0 ? 'left' : 'right')
             : { matches: [], findings: [], placeholders: undefined };
-        return { ...row, name: formatPath(row.path), findings, filters: matches, placeholders };
+        const id = JSON.stringify(row.path);
+        const update = updates.get(id);
+        updates.delete(id);
+        return { ...row, name: formatPath(row.path), findings, filters: matches, placeholders, update };
     });
+    // A deleted key can be absent from both active documents. A type change can also
+    // collapse several rows at a different depth. Keep these source events read-only.
+    for (const update of updates.values()) {
+        const { path, current, target } = update;
+        result.push({
+            path,
+            name: formatPath(path),
+            left: ref ? target : current,
+            right: ref ? current : target,
+            update,
+            contextOnly: true,
+            findings: [],
+            filters: [],
+        });
+    }
+    return result;
 }
 
-type DisplayRow = ReturnType<typeof rowsFor>[number];
+export const updateFilters = { updates: '原文の差分', review: '要確認', renames: '改名候補' };
+export function matchesUpdate(row: DisplayRow, filter: string) {
+    if (filter === 'updates') return Boolean(row.update);
+    if (filter === 'review') return Boolean(row.update?.needsReview);
+    if (filter === 'renames') return Boolean(row.update?.rename);
+    return false;
+}
 
 export function selectRows(rows: DisplayRow[], search: string, filter: string) {
     const term = search.toLowerCase();
@@ -152,10 +200,19 @@ export function selectRows(rows: DisplayRow[], search: string, filter: string) {
     }
     const counts = { error: 0, warn: 0, info: 0 };
     const selected = rows.filter((row) => {
-        if (term && !row.name.toLowerCase().includes(term) && !contains(row.left) && !contains(row.right))
+        if (
+            term &&
+            !row.name.toLowerCase().includes(term) &&
+            !contains(row.left) &&
+            !contains(row.right) &&
+            !contains(row.update?.previous) &&
+            !contains(row.update?.rename?.translation) &&
+            !(row.update?.rename && formatPath(row.update.rename.from).toLowerCase().includes(term))
+        )
             return false;
         for (const d of row.findings) counts[d.level]++;
         if (filter === 'all') return true;
+        if (Object.hasOwn(updateFilters, filter)) return matchesUpdate(row, filter);
         if (filter === 'issues') return row.findings.some((d) => d.level !== 'info');
         if (Object.hasOwn(counts, filter)) return row.findings.some((d) => d.level === filter);
         return row.filters.includes(filter as Rule);

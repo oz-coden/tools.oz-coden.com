@@ -1,4 +1,5 @@
-import { showAdd, showKey, showSync, showTemplate } from './operations';
+import { revisionPanel, showUpdate, updateExample } from './revisions';
+import { showCarry, showAdd, showKey, showSync, showTemplate } from './operations';
 import {
     Doc,
     History,
@@ -77,6 +78,12 @@ const severityButtons = (['error', 'warn', 'info'] as const).map((level) => {
     $('severity').append(control);
     return { level, control };
 });
+let previous: Doc | undefined;
+const revision = revisionPanel(filter, (value) => {
+    filter.value = value;
+    page = 0;
+    render();
+});
 let rows = rowsFor(pair, rules, ref);
 
 const dirty = () => editing || pair.some((d) => d?.dirty);
@@ -90,7 +97,7 @@ function refresh(reset = false) {
         filter.value = 'all';
         query.value = '';
     }
-    rows = rowsFor(pair, rules, ref);
+    rows = rowsFor(pair, rules, ref, previous);
     files();
     render();
 }
@@ -98,11 +105,35 @@ function reset() {
     if (!confirmLoss()) return;
     example = pair.every((d) => !d);
     pair = example ? sample() : [null, null];
+    previous = undefined;
     ref = 0;
     history = new History();
     refresh(true);
 }
-async function load(files: File[], side: Side) {
+const previousFile = el('input');
+previousFile.type = 'file';
+previousFile.accept = accept;
+previousFile.onchange = () => {
+    const selected = Array.from(previousFile.files ?? []);
+    previousFile.value = '';
+    void load(selected, ref, true);
+};
+$('open-previous').onclick = () => previousFile.click();
+$('close-previous').onclick = () => {
+    previous = undefined;
+    refresh();
+};
+$('update-example').onclick = () => {
+    if (!confirmLoss()) return;
+    const [old, current, translated] = updateExample();
+    previous = old;
+    pair = [current, translated];
+    example = true;
+    history = new History();
+    ref = 0;
+    refresh(true);
+};
+async function load(files: File[], side: Side, asPrevious = false) {
     if (!files.length || reading) return;
     if (files.length > 2) {
         message.textContent = '同時に開けるファイルは2件までです。';
@@ -127,6 +158,11 @@ async function load(files: File[], side: Side) {
             }),
         );
         message.textContent = '';
+        if (asPrevious) {
+            previous = next[0];
+            refresh(true);
+            return;
+        }
         const replaceBoth = example || next.length === 2;
         if (
             replaceBoth
@@ -134,6 +170,7 @@ async function load(files: File[], side: Side) {
                 : pair[side]?.dirty && !confirm('このファイルの未保存の変更を破棄しますか？')
         )
             return;
+        if (replaceBoth || side === ref) previous = undefined;
         if (next.length === 2) {
             pair = [next[0], next[1]];
             ref = 0;
@@ -156,6 +193,12 @@ function files() {
     $('files').replaceChildren();
     $('names').replaceChildren();
     $('example').hidden = !example;
+    $('update-example').hidden = !example || Boolean(previous);
+    $<HTMLButtonElement>('update-example').disabled = editing;
+    $<HTMLButtonElement>('open-previous').disabled = editing || !pair[ref];
+    $('open-previous').textContent = previous ? '旧原文を変更' : '旧原文を開く';
+    $<HTMLButtonElement>('close-previous').disabled = editing;
+    revision.sync(previous, pair[ref], ref, rows, editing);
     $('reset').textContent = pair.some(Boolean) ? 'クリア' : 'サンプルを表示';
     for (const s of sides) {
         const doc = pair[s],
@@ -207,12 +250,14 @@ function files() {
             const base = button(
                 '基準にする',
                 () => {
+                    previous = undefined;
                     ref = s;
                     page = 0;
                     refresh();
                 },
                 '',
             );
+            if (previous) base.title = '基準を切り替えると旧原文が外れます';
             base.disabled = editing;
             title.append(base);
         }
@@ -318,6 +363,7 @@ function cell(row: Row, s: Side) {
 }
 function render() {
     list.replaceChildren();
+    revision.highlight();
     const { selected, counts } = selectRows(rows, query.value, filter.value);
     const total = Math.max(1, Math.ceil(selected.length / limit));
     page = Math.min(page, total - 1);
@@ -339,12 +385,19 @@ function render() {
             head.append(
                 el('span', 'label ' + d.level, d.rule === 'unchecked' ? '変数の検査対象外' : labels[d.rule]),
             );
-        const menu = button('…', () => showKey(pair, ref, row, commit), 'key-menu');
-        menu.setAttribute('aria-label', row.name + ' のキー操作');
-        menu.title = '名前変更・削除';
-        head.append(menu);
-        values.append(cell(row, 0), cell(row, 1));
-        block.append(head, values);
+        block.append(head);
+        if (row.update)
+            showUpdate(block, head, row.update, () => showCarry(previous!, pair, ref, row.update!, commit));
+        if (!row.contextOnly) {
+            const menu = button('…', () => showKey(pair, ref, row, commit), 'key-menu');
+            menu.setAttribute('aria-label', row.name + ' のキー操作');
+            menu.title = '名前変更・削除';
+            head.append(menu);
+            values.append(cell(row, 0), cell(row, 1));
+        } else {
+            for (const value of [row.left, row.right]) values.append(el('div', 'cell', printable(value)));
+        }
+        block.append(values);
         if (
             row.placeholders &&
             (filter.value === 'placeholders' || row.findings.some((d) => d.rule === 'placeholders'))
@@ -480,7 +533,8 @@ function commit(doc: Doc, after: string) {
     refresh();
 }
 $('add-key').onclick = () => showAdd(pair, ref, commit);
-$('sync').onclick = () => showSync(pair, ref, missingKeys(), commit);
+$('sync').onclick = () =>
+    showSync(pair, ref, missingKeys(), commit, rows.filter((row) => row.update?.rename).length);
 $('template').onclick = () => {
     const target = ref === 0 ? 1 : 0;
     showTemplate(pair[ref]!, !pair[target], (doc, open) => {

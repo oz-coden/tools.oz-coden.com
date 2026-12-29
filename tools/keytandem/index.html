@@ -13,6 +13,8 @@
                     <a href="#summary">一覧へ ↓</a>
                 </div>
                 <div class="line">
+                    <button class="ui-button ui-button-quiet" id="load-project">作業を開く</button>
+                    <button class="ui-button ui-button-quiet" id="save-project">作業を保存</button>
                     <button class="ui-button ui-button-quiet" id="reset">クリア</button>
                     <button class="ui-button" id="settings"><!-- TOOL_ICON settings -->検査ルール</button>
                 </div>
@@ -23,6 +25,7 @@
                 <button class="ui-button" id="add-key">＋ キーを追加</button>
                 <button class="ui-button" id="sync">欠落を一括追加</button>
                 <button class="ui-button" id="template">翻訳ファイルを作成</button>
+                <button class="ui-button" id="replace">一括置換</button>
                 <button class="ui-button" id="open-previous">旧原文を開く</button>
             </div>
             <section id="revision" hidden aria-label="原文の更新">
@@ -31,8 +34,10 @@
                     <button class="ui-button ui-button-quiet" id="close-previous">旧原文を外す</button>
                 </div>
                 <div class="line" id="update-filters"></div>
-                <p>要確認は、原文が変わり対象に値があるキーです。訳を編集しても原文の差分は残ります。</p>
+                <p>要確認は、原文が変わり対象に値があるキーです。訳を確認したら「確認済みにする」で一覧から外せます。</p>
             </section>
+            <div id="progress" class="line" hidden></div>
+            <div id="project-note" role="status"></div>
             <div id="message" role="alert"></div>
             <div class="line controls">
                 <input id="query-key" type="search" aria-label="キー・値を検索" placeholder="キー・値を検索">
@@ -44,7 +49,13 @@
                     <option value="info">情報のみ</option>
                     <option value="missing">欠落のみ</option>
                     <option value="extra">対象のみ</option>
-                    <option value="empty">空文字</option>
+                    <option value="empty">空文字・空白</option>
+                    <option value="progress-translated">翻訳済み</option>
+                    <option value="progress-untranslated">未翻訳</option>
+                    <option value="progress-review">翻訳の要確認</option>
+                    <option value="numbers">数値の不一致</option>
+                    <option value="formatCodes">装飾コードの不一致</option>
+                    <option value="lineBreaks">改行数の不一致</option>
                     <option value="type">型違い</option>
                     <option value="changed">値違い</option>
                     <option value="identical">原文と同じ</option>
@@ -74,6 +85,10 @@
             <p>新原文と翻訳を開き、新原文を基準にして「旧原文を開く」を選ぶと、旧版の値を行内で比較できます。基準を切り替えるか基準ファイルを開き直すと旧原文は外れます。旧原文は読み取り専用です。</p>
             <p>同じ階層で新旧それぞれに一度だけ出る同一の原文は、改名の候補になります。新しいキーに値がない場合に限り、「訳を引き継ぐ」で翻訳の旧キーを改名できます。一括追加の前に確認してください。</p>
             <p>「欠落を一括追加」は絞り込みにかかわらず基準にだけあるキーをすべて追加します。「翻訳ファイルを作成」では基準の構造から別ファイルを生成します。各行の「…」からキーの名前変更と削除ができます。階層を選ぶとその配下も対象になります。</p>
+            <p>進捗は基準の文字列が対象です。欠落・空白は未翻訳、型違い・未確認の原文変更は要確認です。入力済みでも訳の品質は別途確認してください。「確定して次へ」（Ctrl / ⌘ + Shift + Enter）で検索範囲内の未翻訳を順に編集できます。</p>
+            <p>数値、§ から始まる装飾コード、改行数の違いは検査ルールで設定できます。「一括置換」では絞り込みにかかわらず対象ファイルの文字列値を置換します。</p>
+            <p>「作業を保存」で原文・訳・確認状況・表示条件を .keytandem に保存します。平文のため共有に注意してください。手動保存のみで、作業再開時に取り消し履歴と「読込時からの変更」はリセットされます。</p>
+            <p>LANG は最初の = で区切る1行1件の形式です。バックスラッシュとキー内のドットはそのまま扱い、# から始まる行はコメントとして保持します。</p>
             <p>UTF-8 のマッピング形式に対応します。配列や複雑な構文は編集に制限があります。Properties は平坦な文字列のみ、TOML は null 非対応です。別形式への変換ではコメントと書式は引き継がれません。</p>
             <a href="https://github.com/oz-coden/KeyTandem">Core と CLI の説明</a> · <a href="NOTICE.txt">使用ライブラリ</a>
         </details>

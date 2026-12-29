@@ -157,9 +157,9 @@ export function syncMissing(
   else {
     const group = groups[0]!
     if (groups.length !== 1 || group.path.length)
-      throw Error('Properties requires flat string values at ' + formatPath(group.path))
-    const block = serialize(group.entries, 'properties').slice(0, -1).replaceAll('\n', eol(text))
-    inserts = [lines(text, text.length, propertyBlock(text, block))]
+      throw Error(format + ' requires flat string values at ' + formatPath(group.path))
+    const block = serialize(group.entries, format).slice(0, -1).replaceAll('\n', eol(text))
+    inserts = [lines(text, text.length, format === 'lang' ? block : propertyBlock(text, block))]
   }
   // A nested YAML block may end exactly where its parent ends.
   inserts.sort((a, b) => a.at - b.at || b.depth - a.depth)

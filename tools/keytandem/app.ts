@@ -1,5 +1,15 @@
+import { openProject, saveProject } from './project';
+import { showProgress, nextPending } from './progress';
+import {
+    showReplace,
+    showProjectSave,
+    showCarry,
+    showAdd,
+    showKey,
+    showSync,
+    showTemplate,
+} from './operations';
 import { revisionPanel, showUpdate, updateExample } from './revisions';
-import { showCarry, showAdd, showKey, showSync, showTemplate } from './operations';
 import {
     Doc,
     History,
@@ -86,7 +96,83 @@ const revision = revisionPanel(filter, (value) => {
 });
 let rows = rowsFor(pair, rules, ref);
 
-const dirty = () => editing || pair.some((d) => d?.dirty);
+let confirmed = new Set<string>();
+let savedReviews = new Set<string>();
+let checkpoints = new Map<Doc, string>();
+const reviewsDirty = () =>
+    confirmed.size !== savedReviews.size || [...confirmed].some((k) => !savedReviews.has(k));
+const changed = (doc: Doc | null) => doc?.dirty && checkpoints.get(doc) !== doc.text;
+const dirty = () => editing || reviewsDirty() || pair.some(changed);
+function checkpoint() {
+    savedReviews = new Set(confirmed);
+    checkpoints = new Map();
+    for (const doc of pair) if (doc) checkpoints.set(doc, doc.text);
+}
+function resetReviews() {
+    confirmed = new Set();
+    savedReviews = new Set();
+    history.retain(pair);
+    for (const doc of checkpoints.keys()) if (!pair.includes(doc)) checkpoints.delete(doc);
+}
+const allowDetach = () => !reviewsDirty() || confirm('作業ファイルに保存していない確認記録を破棄しますか？');
+function downloadText(name: string, content: string) {
+    const a = el('a');
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+    a.download = name;
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+$('save-project').onclick = () =>
+    showProjectSave((name) => {
+        const text = saveProject({
+            pair,
+            ref,
+            previous,
+            confirmed,
+            rules,
+            preset: preset.value as Preset,
+            filter: filter.value,
+            query: query.value,
+            page,
+        });
+        downloadText(name, text);
+        checkpoint();
+        $('project-note').textContent =
+            '作業ファイルを出力しました。各列の「未保存」は個別の書き出し状況です。';
+    });
+const projectFile = el('input');
+projectFile.type = 'file';
+projectFile.accept = '.keytandem';
+$('load-project').onclick = () => projectFile.click();
+projectFile.onchange = async () => {
+    const file = projectFile.files?.[0];
+    projectFile.value = '';
+    if (!file || reading || editing) return;
+    const panel = document.querySelector<HTMLElement>('.kt')!;
+    reading = panel.inert = true;
+    try {
+        const data = openProject(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
+        if (!confirmLoss()) return;
+        ({ pair, ref, previous, confirmed, rules, page } = data);
+        preset.value = data.preset;
+        filter.value = data.filter;
+        if (!filter.value) filter.value = 'all';
+        query.value = data.query;
+        history = new History();
+        example = false;
+        checkpoint();
+        refresh();
+        $('project-note').textContent = '作業を再開しました。' + file.name;
+    } catch (e) {
+        message.textContent =
+            '作業を開けませんでした。' +
+            (e instanceof SyntaxError ? '作業ファイルを確認してください。' : error(e));
+    } finally {
+        reading = panel.inert = false;
+    }
+};
+$('replace').onclick = () => showReplace(pair, ref, commit);
 const confirmLoss = () => !dirty() || confirm('保存していない変更を破棄しますか？');
 const error = (e: unknown) => (e instanceof Error ? e.message : '処理に失敗しました。');
 function refresh(reset = false) {
@@ -97,7 +183,8 @@ function refresh(reset = false) {
         filter.value = 'all';
         query.value = '';
     }
-    rows = rowsFor(pair, rules, ref, previous);
+    $('project-note').textContent = '';
+    rows = rowsFor(pair, rules, ref, previous, confirmed);
     files();
     render();
 }
@@ -108,6 +195,7 @@ function reset() {
     previous = undefined;
     ref = 0;
     history = new History();
+    resetReviews();
     refresh(true);
 }
 const previousFile = el('input');
@@ -120,6 +208,8 @@ previousFile.onchange = () => {
 };
 $('open-previous').onclick = () => previousFile.click();
 $('close-previous').onclick = () => {
+    if (!allowDetach()) return;
+    resetReviews();
     previous = undefined;
     refresh();
 };
@@ -130,6 +220,7 @@ $('update-example').onclick = () => {
     pair = [current, translated];
     example = true;
     history = new History();
+    resetReviews();
     ref = 0;
     refresh(true);
 };
@@ -159,6 +250,8 @@ async function load(files: File[], side: Side, asPrevious = false) {
         );
         message.textContent = '';
         if (asPrevious) {
+            if (!allowDetach()) return;
+            resetReviews();
             previous = next[0];
             refresh(true);
             return;
@@ -167,7 +260,8 @@ async function load(files: File[], side: Side, asPrevious = false) {
         if (
             replaceBoth
                 ? !confirmLoss()
-                : pair[side]?.dirty && !confirm('このファイルの未保存の変更を破棄しますか？')
+                : (changed(pair[side]) || reviewsDirty()) &&
+                  !confirm('このファイルの未保存の変更と確認記録を破棄しますか？')
         )
             return;
         if (replaceBoth || side === ref) previous = undefined;
@@ -180,7 +274,7 @@ async function load(files: File[], side: Side, asPrevious = false) {
             if (!pair[ref]) ref = side;
         }
         example = false;
-        history.retain(pair);
+        resetReviews();
         refresh(true);
     } catch (e) {
         message.textContent = '読み込めませんでした。' + error(e);
@@ -190,6 +284,9 @@ async function load(files: File[], side: Side, asPrevious = false) {
     }
 }
 function files() {
+    $<HTMLButtonElement>('load-project').disabled = editing;
+    $<HTMLButtonElement>('save-project').disabled = editing || !pair.some(Boolean);
+    $<HTMLButtonElement>('replace').disabled = editing || !pair.some(Boolean);
     $('files').replaceChildren();
     $('names').replaceChildren();
     $('example').hidden = !example;
@@ -250,6 +347,8 @@ function files() {
             const base = button(
                 '基準にする',
                 () => {
+                    if (!allowDetach()) return;
+                    resetReviews();
                     previous = undefined;
                     ref = s;
                     page = 0;
@@ -282,7 +381,11 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
     const doc = pair[s]!;
     const prev = s ? row.right : row.left;
     const model = prev === undefined ? (s ? row.left : row.right) : prev;
-    const type = doc.format === 'properties' ? 'string' : model === null ? 'null' : typeof model;
+    const type = ['properties', 'lang'].includes(doc.format)
+        ? 'string'
+        : model === null
+          ? 'null'
+          : typeof model;
     const field = type === 'boolean' ? el('select') : el('textarea');
     if (field instanceof HTMLSelectElement) {
         field.add(new Option('true', 'true'));
@@ -297,6 +400,7 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
     problem.setAttribute('role', 'alert');
     editing = true;
     files();
+    drawProgress();
     const position = Array.from(list.children).indexOf(cell.closest('.entry')!);
     function done() {
         refresh();
@@ -308,19 +412,50 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
         if (focus instanceof HTMLButtonElement) focus.focus();
         else filter.focus();
     }
-    function apply() {
+    function apply(advance = false) {
         try {
             const raw =
                 type === 'string' && typeof prev === 'string' && prev.replace(/\r\n?/g, '\n') === field.value
                     ? prev
                     : field.value;
+            const next = advance
+                ? nextPending(selectRows(rows, query.value, 'all').selected, row.path, s)
+                : undefined;
             history.edit(doc, row.path, typed(raw, type));
-            done();
+            if (!advance) {
+                done();
+                return;
+            }
+            refresh();
+            if (next) {
+                filter.value = 'progress-untranslated';
+                const pending = selectRows(rows, query.value, filter.value).selected;
+                const idx = pending.findIndex((r) => JSON.stringify(r.path) === JSON.stringify(next));
+                if (idx >= 0) {
+                    page = Math.floor(idx / limit);
+                    render();
+                    const entry = list.children[idx % limit]!;
+                    const button = entry.querySelectorAll<HTMLElement>('.cell')[s];
+                    entry.scrollIntoView({ block: 'center' });
+                    button?.click();
+                    return;
+                }
+            }
+            $('project-note').textContent = '検索範囲にほかの未翻訳キーはありません。';
+            filter.focus();
         } catch (e) {
             problem.textContent = error(e);
         }
     }
-    controls.append(button('確定', apply, 'ui-button ui-button-primary'), button('キャンセル', done));
+    const continuous =
+        s !== ref &&
+        type === 'string' &&
+        pair[ref] &&
+        typeof (ref ? row.right : row.left) === 'string' &&
+        preset.value === 'translation';
+    controls.append(button('確定', () => apply(), 'ui-button ui-button-primary'));
+    if (continuous) controls.append(button('確定して次へ', () => apply(true)));
+    controls.append(button('キャンセル', done));
     const box = el('div', 'edit');
     box.onkeydown = (e) => {
         if (e.isComposing) return;
@@ -329,7 +464,7 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
             done();
         } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
-            apply();
+            apply(Boolean(continuous && e.shiftKey));
         }
     };
     box.append(field, controls, problem);
@@ -350,7 +485,9 @@ function cell(row: Row, s: Side) {
             : val === ''
               ? '（空文字）'
               : typeof val === 'string'
-                ? val
+                ? val.trim()
+                    ? val
+                    : '（空白のみ）'
                 : printable(val);
     const b = button(text, () => editor(b, row, s), 'cell' + (val === undefined ? ' missing' : ''));
     b.setAttribute(
@@ -361,9 +498,17 @@ function cell(row: Row, s: Side) {
         b.append(el('small', '', val === null ? 'null' : typeof val));
     return b;
 }
+function drawProgress() {
+    showProgress(rows, preset.value === 'translation' && pair.every(Boolean), editing, filter, (value) => {
+        filter.value = value;
+        page = 0;
+        render();
+    });
+}
 function render() {
     list.replaceChildren();
     revision.highlight();
+    drawProgress();
     const { selected, counts } = selectRows(rows, query.value, filter.value);
     const total = Math.max(1, Math.ceil(selected.length / limit));
     page = Math.min(page, total - 1);
@@ -387,7 +532,16 @@ function render() {
             );
         block.append(head);
         if (row.update)
-            showUpdate(block, head, row.update, () => showCarry(previous!, pair, ref, row.update!, commit));
+            showUpdate(
+                block,
+                head,
+                row,
+                () => showCarry(previous!, pair, ref, row.update!, commit),
+                () => {
+                    history.toggle(confirmed, row.reviewKey!);
+                    refresh();
+                },
+            );
         if (!row.contextOnly) {
             const menu = button('…', () => showKey(pair, ref, row, commit), 'key-menu');
             menu.setAttribute('aria-label', row.name + ' のキー操作');
@@ -504,12 +658,7 @@ function showExport(doc: Doc) {
     destination.onclick = () => {
         if (!output) return;
         const { name, content } = output;
-        const a = el('a');
-        const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
-        a.download = name;
-        a.href = url;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        downloadText(name, content);
         if (fmt.value === doc.format) doc.saved = doc.text;
         save.close();
         files();
@@ -572,6 +721,7 @@ query.oninput = filter.onchange = () => {
 };
 preset.onchange = () => {
     rules = { ...presets[preset.value as Preset] };
+    if (filter.value.startsWith('progress-')) filter.value = 'all';
     page = 0;
     refresh();
 };

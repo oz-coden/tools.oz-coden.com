@@ -105,3 +105,26 @@ test('source events are independent of left/right, stale keys and type conflicts
         false,
     );
 });
+
+test('review decisions track the source and translation, with diagnostics independent of approval', () => {
+    const old = new Doc('old.lang', 'x=5 seconds');
+    const now = new Doc('en.lang', 'x=10 seconds');
+    const ja = new Doc('ja.lang', 'x=5秒');
+    const history = new History();
+    const reviewed = new Set();
+    const row = () => rowsFor([ja, now], presets.translation, 1, old, reviewed)[0];
+    assert.equal(row().status, 'review');
+    history.toggle(reviewed, row().reviewKey);
+    assert.equal(row().status, 'translated');
+    assert.ok(row().filters.includes('numbers'));
+    history.edit(now, ['x'], '12 seconds');
+    assert.equal(row().status, 'review');
+    history.move(false);
+    assert.equal(row().confirmed, true);
+    history.edit(ja, ['x'], '　');
+    assert.equal(row().status, 'untranslated');
+    history.move(false);
+    assert.equal(row().confirmed, true);
+    history.retain([ja, now]);
+    assert.equal(history.canUndo, false);
+});

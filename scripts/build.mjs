@@ -70,8 +70,8 @@ await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await copySharedUI();
 await buildEditors(root, output);
 await build({
-    entryPoints: [join(root, 'tools/keytandem/app.ts')],
-    outfile: join(output, 'keytandem/script.js'),
+    entryPoints: {script: join(root, 'tools/keytandem/app.ts'), 'replace-worker': join(root, 'tools/keytandem/replace-worker.ts')},
+    outdir: join(output, 'keytandem'),
     bundle: true, platform: 'browser', target: 'es2022', minify: true
 });
 for (const file of ['notice.css', 'workspace.css', 'editor.css', 'editor.js']) {

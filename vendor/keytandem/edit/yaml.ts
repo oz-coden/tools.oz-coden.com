@@ -51,12 +51,15 @@ export function yaml(text: string, path: readonly string[], value: Scalar) {
   }
   if (!isScalar(node) || !node.range) throw new Error('Unsupported YAML value')
   const [start, end] = node.range
-  if (node.type === 'BLOCK_LITERAL' || node.type === 'BLOCK_FOLDED') {
+  return splice(text, start, end, yamlScalar(value, node.type, text.slice(start, end)))
+}
+
+export function yamlScalar(value: Scalar, style: string | undefined, block: string) {
+  if (style === 'BLOCK_LITERAL' || style === 'BLOCK_FOLDED') {
     // The block header may itself contain a comment. Retain it and the last newline.
-    const block = text.slice(start, end)
     const comment = block.split(/\r?\n/, 1)[0]!.match(/[ \t]+#.*$/)?.[0] ?? ''
     const last = block.match(/(?:\r?\n)+$/)?.[0] ?? ''
-    return splice(text, start, end, literal(value) + comment + last)
+    return literal(value) + comment + last
   }
-  return splice(text, start, end, encode(value, node.type))
+  return encode(value, style)
 }

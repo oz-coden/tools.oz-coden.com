@@ -1,3 +1,4 @@
+import { editLang } from '../lang.js'
 import { parse, type Format } from '../formats.js'
 import { equal, kind, scalar, validateUnicode, type Scalar, type Mapping } from '../model.js'
 import { json } from './json.js'
@@ -5,7 +6,7 @@ import { yaml } from './yaml.js'
 import { toml } from './toml.js'
 import { properties } from './properties.js'
 
-const writers = { json, yaml, toml, properties }
+const writers = { json, yaml, toml, properties, lang: editLang }
 
 /** Set one scalar by structural path. The returned text has been parsed and checked. */
 export function setValue(source: string, format: Format, path: readonly string[], value: Scalar) {

@@ -1,13 +1,4 @@
-import {
-    Doc,
-    matchesUpdate,
-    pathText,
-    printable,
-    updateFilters,
-    type DisplayRow,
-    type Side,
-    type SourceUpdate,
-} from './state';
+import { Doc, matchesUpdate, pathText, printable, updateFilters, type DisplayRow, type Side } from './state';
 
 export function updateExample() {
     return [
@@ -60,14 +51,23 @@ export function revisionPanel(filter: HTMLSelectElement, select: (value: string)
     };
 }
 
-export function showUpdate(inline: HTMLElement, head: HTMLElement, update: SourceUpdate, carry: () => void) {
+export function showUpdate(
+    inline: HTMLElement,
+    head: HTMLElement,
+    row: DisplayRow,
+    carry: () => void,
+    toggle: () => void,
+) {
+    const update = row.update!;
     const tag = document.createElement('span');
-    tag.className = 'label ' + (update.needsReview ? 'warn' : 'info');
-    tag.textContent = update.rename
-        ? '改名候補'
-        : update.needsReview
-          ? '原文変更・要確認'
-          : { added: '原文に追加', removed: '原文から削除', changed: '原文変更' }[update.kind];
+    tag.className = 'label ' + (row.confirmed ? 'confirmed' : update.needsReview ? 'warn' : 'info');
+    tag.textContent = row.confirmed
+        ? '確認済み'
+        : update.rename
+          ? '改名候補'
+          : update.needsReview
+            ? '原文変更・要確認'
+            : { added: '原文に追加', removed: '原文から削除', changed: '原文変更' }[update.kind];
     head.append(tag);
     if (update.previous === undefined && !update.rename) return;
     const line = document.createElement('div');
@@ -84,6 +84,13 @@ export function showUpdate(inline: HTMLElement, head: HTMLElement, update: Sourc
     } else {
         text.textContent = '旧原文　' + printable(update.previous);
         line.append(text);
+    }
+    if (row.reviewKey) {
+        const mark = document.createElement('button');
+        mark.className = 'ui-button';
+        mark.textContent = row.confirmed ? '確認を取り消す' : '確認済みにする';
+        mark.onclick = toggle;
+        line.append(mark);
     }
     inline.append(line);
 }

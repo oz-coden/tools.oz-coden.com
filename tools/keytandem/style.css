@@ -520,3 +520,67 @@ button.cell:hover:not(:disabled) {
         flex: 1 1 auto;
     }
 }
+#progress {
+    border-top: 1px solid var(--rule);
+    padding-block: 8px;
+    gap: 6px;
+    font-size: var(--ui-caption);
+}
+#progress progress {
+    flex: 1 1 100px;
+    min-width: 60px;
+    height: 14px;
+    accent-color: var(--green);
+}
+#progress button {
+    padding-inline: 8px;
+    font-size: var(--ui-compact);
+}
+#progress button[aria-pressed='true'] {
+    background: var(--quiet);
+    border-color: var(--blue);
+}
+.confirmed {
+    color: var(--green);
+}
+#project-note:not(:empty) {
+    color: var(--sub);
+    font-size: var(--ui-caption);
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+.replacement-list:not(:empty) {
+    margin-top: 12px;
+    padding: 10px;
+    background: var(--quiet);
+    max-height: 30vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+.replacement-list p {
+    margin: 6px 0;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 6px;
+}
+.replacement-list :is(del, ins) {
+    display: block;
+    white-space: pre-wrap;
+    font-family: var(--ui-mono);
+}
+.replacement-list del {
+    color: var(--orange);
+}
+.replacement-list ins {
+    color: var(--green);
+}
+@media (max-width: 660px) {
+    #progress button {
+        flex: 1 1 80px;
+        white-space: normal;
+        line-height: 1.4;
+        padding-inline: 4px;
+    }
+    .top > .line:last-child .ui-button {
+        flex: auto;
+    }
+}

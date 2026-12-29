@@ -1,3 +1,4 @@
+import { langEntry } from './lang.js'
 import { stringify } from 'yaml'
 import { parse, type Format } from './formats.js'
 import { equal, type Mapping, type Value } from './model.js'
@@ -83,6 +84,9 @@ export function serialize(data: Mapping, to: Format): string {
       break
     case 'toml':
       output = toml(data)
+      break
+    case 'lang':
+      output = Array.from(data, ([k, v]) => langEntry(k, v) + '\n').join('')
       break
     case 'properties':
       output = properties(data)

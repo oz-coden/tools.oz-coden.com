@@ -3,6 +3,8 @@ import {
     align,
     inspectRow,
     reviewUpdates,
+    translationState,
+    type TranslationState,
     carryTranslation,
     type SourceUpdate,
     type Row,
@@ -30,6 +32,7 @@ import {
 
 export {
     type SourceUpdate,
+    translationProgress,
     formats,
     levels,
     presets,
@@ -53,6 +56,9 @@ export const labels = {
     empty: '空文字',
     identical: '原文と同じ',
     placeholders: '変数の不一致',
+    numbers: '数値の不一致',
+    formatCodes: '装飾コードの不一致',
+    lineBreaks: '改行数の不一致',
 } satisfies Record<Rule, string>;
 export const levelNames = { off: 'オフ', info: '情報', warn: '警告', error: 'エラー' } satisfies Record<
     Level,
@@ -146,9 +152,18 @@ export type DisplayRow = Row & {
     placeholders?: ReturnType<typeof inspectRow>['placeholders'];
     update?: SourceUpdate;
     contextOnly?: boolean;
+    reviewKey?: string;
+    confirmed?: boolean;
+    status?: TranslationState;
 };
 
-export function rowsFor(pair: Pair, rules: Rules, ref: Side, previous?: Doc): DisplayRow[] {
+export function rowsFor(
+    pair: Pair,
+    rules: Rules,
+    ref: Side,
+    previous?: Doc,
+    confirmed: ReadonlySet<string> = new Set(),
+): DisplayRow[] {
     const rows = align(pair[0]?.data ?? new Map(), pair[1]?.data ?? new Map());
     const paired = pair.every(Boolean);
     const updates = new Map<string, SourceUpdate>();
@@ -181,13 +196,38 @@ export function rowsFor(pair: Pair, rules: Rules, ref: Side, previous?: Doc): Di
             filters: [],
         });
     }
+    if (paired)
+        for (const row of result) {
+            const u = row.update;
+            if (u?.needsReview) {
+                row.reviewKey = JSON.stringify([
+                    u.path,
+                    printable(u.previous),
+                    printable(u.current),
+                    printable(u.target),
+                ]);
+                row.confirmed = confirmed.has(row.reviewKey);
+            }
+            if (!row.contextOnly)
+                row.status = translationState(
+                    ref ? row.right : row.left,
+                    ref ? row.left : row.right,
+                    Boolean(u?.needsReview && !row.confirmed),
+                );
+        }
     return result;
 }
 
-export const updateFilters = { updates: '原文の差分', review: '要確認', renames: '改名候補' };
+export const updateFilters = {
+    updates: '原文の差分',
+    review: '要確認',
+    confirmed: '確認済み',
+    renames: '改名候補',
+};
 export function matchesUpdate(row: DisplayRow, filter: string) {
     if (filter === 'updates') return Boolean(row.update);
-    if (filter === 'review') return Boolean(row.update?.needsReview);
+    if (filter === 'review') return Boolean(row.update?.needsReview && !row.confirmed);
+    if (filter === 'confirmed') return Boolean(row.confirmed);
     if (filter === 'renames') return Boolean(row.update?.rename);
     return false;
 }
@@ -212,6 +252,7 @@ export function selectRows(rows: DisplayRow[], search: string, filter: string) {
             return false;
         for (const d of row.findings) counts[d.level]++;
         if (filter === 'all') return true;
+        if (filter.startsWith('progress-')) return row.status === filter.slice(9);
         if (Object.hasOwn(updateFilters, filter)) return matchesUpdate(row, filter);
         if (filter === 'issues') return row.findings.some((d) => d.level !== 'info');
         if (Object.hasOwn(counts, filter)) return row.findings.some((d) => d.level === filter);
@@ -220,7 +261,9 @@ export function selectRows(rows: DisplayRow[], search: string, filter: string) {
     return { selected, counts };
 }
 
-type Step = { doc: Doc; before: string; after: string };
+type Step =
+    | { doc: Doc; before: string; after: string }
+    | { reviews: Set<string>; key: string; enabled: boolean };
 export class History {
     private past: Step[] = [];
     private future: Step[] = [];
@@ -231,8 +274,8 @@ export class History {
         return this.future.length > 0;
     }
     retain(open: Pair) {
-        this.past = this.past.filter((step) => open.includes(step.doc));
-        this.future = this.future.filter((step) => open.includes(step.doc));
+        this.past = this.past.filter((step) => 'doc' in step && open.includes(step.doc));
+        this.future = this.future.filter((step) => 'doc' in step && open.includes(step.doc));
     }
     edit(doc: Doc, path: string[], value: Scalar) {
         this.commit(doc, setValue(doc.text, doc.format, path, value));
@@ -241,7 +284,16 @@ export class History {
         const before = doc.text;
         if (before === after) return;
         doc.replace(after);
-        this.past.push({ doc, before, after });
+        this.record({ doc, before, after });
+    }
+    toggle(reviews: Set<string>, key: string) {
+        const enabled = !reviews.has(key);
+        if (enabled) reviews.add(key);
+        else reviews.delete(key);
+        this.record({ reviews, key, enabled });
+    }
+    private record(step: Step) {
+        this.past.push(step);
         if (this.past.length > 30) this.past.shift();
         this.future = [];
     }
@@ -249,7 +301,9 @@ export class History {
         const [from, to] = redo ? [this.future, this.past] : [this.past, this.future];
         const step = from.at(-1);
         if (!step) return;
-        step.doc.replace(redo ? step.after : step.before);
+        if ('doc' in step) step.doc.replace(redo ? step.after : step.before);
+        else if (redo === step.enabled) step.reviews.add(step.key);
+        else step.reviews.delete(step.key);
         from.pop();
         to.push(step);
     }

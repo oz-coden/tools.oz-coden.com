@@ -62,7 +62,7 @@
       "slug": "keytandem",
       "title": "KeyTandem",
       "category": "データ",
-      "description": "JSON・YAML・TOML・Properties をキーごとに並べて、翻訳漏れの確認や設定の編集、形式変換ができます。"
+      "description": "JSON・YAML・TOML・Properties・.lang をキーごとに比較。翻訳の進捗管理や設定の編集、形式変換ができます。"
     },
     {
       "slug": "diff-merge",

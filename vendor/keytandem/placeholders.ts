@@ -1,10 +1,11 @@
 // Compare the argument each conversion consumes, not the position of its spelling.
 // Formatting flags and constant width/precision do not change the argument.
+export const printf = /%%|%(?:([1-9]\d*)\$)?[-+#,(]*\d*(?:\.\d+)?([sSdifeEgGxXobBcCu])/g
 function tokens(text: string): string[] | null {
   const named = /\{[a-zA-Z_][a-zA-Z_0-9]*\}/g
   if (text.includes('${') || /[{}]/.test(text.replace(named, ''))) return null
   const found: string[] = text.match(named) ?? []
-  const spec = /%%|%(?:([1-9]\d*)\$)?[-+#,(]*\d*(?:\.\d+)?([sSdifeEgGxXobBcCu])/y
+  const spec = new RegExp(printf.source, 'y')
   let implicit = 1
   for (let i = text.indexOf('%'); i >= 0; i = text.indexOf('%', i + 1)) {
     spec.lastIndex = i

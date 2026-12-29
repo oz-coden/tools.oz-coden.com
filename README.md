@@ -18,7 +18,7 @@
 | [二次元コードジェネレーター](tools/2d-code-generator/) | テキストやURLを二次元コードに。PNG・SVG保存と印刷に対応。 |
 | [レシピJSON → KubeJS](tools/minecraft-datapack-to-kubejs/) | データパックのレシピJSONを、KubeJSスクリプトへ一括変換。 |
 | [Markdown Editor](tools/markdown-editor/) | Markdownを書きながらプレビュー。ファイル保存とブラウザ内の自動保存に対応。 |
-| [KeyTandem](tools/keytandem/) | JSON・YAML・TOML・Properties をキーごとに並べて、翻訳漏れの確認や設定の編集、形式変換ができます。 |
+| [KeyTandem](tools/keytandem/) | JSON・YAML・TOML・Properties・.lang をキーごとに比較。翻訳の進捗管理や設定の編集、形式変換ができます。 |
 | [テキスト差分比較](tools/diff-merge/) | 左右に貼り付けるか、ファイルをドロップして比較。異なる行と文字を色分けし、編集すると差分を更新します。 |
 | [いろどり](tools/irodori/) | 回答に合わせて質問が変わる性格テスト。5つの傾向と、その中の違いを振り返れます。 |
 <!-- catalog:end -->

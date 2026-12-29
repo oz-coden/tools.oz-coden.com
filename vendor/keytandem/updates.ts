@@ -52,7 +52,10 @@ export function reviewUpdates(
       previous: left,
       current: right,
       target: translated,
-      needsReview: kind === 'changed' && translated !== undefined && translated !== '',
+      needsReview:
+        kind === 'changed' &&
+        translated !== undefined &&
+        (typeof translated !== 'string' || Boolean(translated.trim())),
     }
     changes.push(update)
     if (kind !== 'added' || typeof right !== 'string' || !right.trim() || translated !== undefined)

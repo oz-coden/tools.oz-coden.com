@@ -13,7 +13,7 @@ const policies = {
     'json-visualizer': { note: local },
     'minecraft-datapack-to-kubejs': { note: local },
     'text-analyzer': { note: local },
-    'keytandem': { library: 'KeyTandem Core', note: local },
+    'keytandem': { worker: true, library: 'KeyTandem Core', note: local+' 作業ファイルには原文・翻訳や検査設定が平文で含まれます。' },
     'diff-merge': { worker: true, styles: true, note: local, library: 'Monaco Editor' },
     'random-re-visualizer': { worker: true, note: local, library: 'randexp.js' },
     'nexus-search': {

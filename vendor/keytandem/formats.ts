@@ -1,3 +1,4 @@
+import { lang } from './lang.js'
 import { parseTree, type Node, type ParseError } from 'jsonc-parser'
 import { isMap, isSeq, isScalar, parseDocument, LineCounter } from 'yaml'
 import { Properties, PropertiesNodeType } from 'properties-file/parser'
@@ -122,7 +123,7 @@ function toml(text: string): Mapping {
   return root
 }
 
-const readers = { json, yaml, toml, properties }
+const readers = { json, yaml, toml, properties, lang }
 export type Format = keyof typeof readers
 
 export const formats = Object.freeze(Object.keys(readers) as Format[])

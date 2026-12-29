@@ -1,3 +1,4 @@
+import { inspectText } from './translation.js'
 import { comparePlaceholders } from './placeholders.js'
 import { equal, kind, type Mapping, type Value } from './model.js'
 
@@ -10,6 +11,9 @@ export const presets = {
     empty: 'warn',
     identical: 'off',
     placeholders: 'warn',
+    numbers: 'warn',
+    formatCodes: 'warn',
+    lineBreaks: 'warn',
   },
   config: {
     missing: 'error',
@@ -19,6 +23,9 @@ export const presets = {
     empty: 'off',
     identical: 'off',
     placeholders: 'off',
+    numbers: 'off',
+    formatCodes: 'off',
+    lineBreaks: 'off',
   },
 } as const
 export type Preset = keyof typeof presets
@@ -88,8 +95,19 @@ function evaluate(
   if (kind(a) !== kind(b)) return report('type')
   if ((matches || rules.changed !== 'off') && !equal(a, b)) report('changed')
   if (typeof a !== 'string' || typeof b !== 'string') return
-  if (b === '') return report('empty')
+  if (!b.trim()) return report('empty')
   if (a === b) report('identical')
+  else if (
+    matches ||
+    rules.numbers !== 'off' ||
+    rules.formatCodes !== 'off' ||
+    rules.lineBreaks !== 'off'
+  ) {
+    const result = inspectText(a, b)
+    if (result.numbers) report('numbers')
+    if (result.formatCodes) report('formatCodes')
+    if (result.lineBreaks) report('lineBreaks')
+  }
   if (!matches && rules.placeholders === 'off') return
   const diff = comparePlaceholders(a, b)
   if (diff === null) {

@@ -1,3 +1,4 @@
+import { langKey } from '../lang.js'
 import { parseTree, type Node } from 'jsonc-parser'
 import { isMap, isScalar, isNode, parseDocument } from 'yaml'
 import { parseTOML, type AST } from 'toml-eslint-parser'
@@ -116,7 +117,13 @@ function tomlKey(text: string, path: Path, name?: string) {
   for (const { start, end, body } of changes.reverse()) text = splice(text, start, end, body)
   return text
 }
-const editors = { json: jsonKey, yaml: yamlKey, properties: propertyKey, toml: tomlKey }
+const editors = {
+  lang: langKey,
+  json: jsonKey,
+  yaml: yamlKey,
+  properties: propertyKey,
+  toml: tomlKey,
+}
 function parentAt(data: Mapping, path: Path) {
   let parent = data
   for (const part of path.slice(0, -1)) {

@@ -179,7 +179,7 @@ export function showAdd(pair: Pair, ref: Side, commit: Commit) {
         ['false', 'false'],
     ]);
     function update() {
-        const props = get().format === 'properties';
+        const props = ['properties', 'lang'].includes(get().format);
         deeper.disabled = props;
         if (props) kind.value = 'string';
         kind.disabled = props;
@@ -188,7 +188,7 @@ export function showAdd(pair: Pair, ref: Side, commit: Commit) {
         parts.forEach((el, i) => el.setAttribute('aria-label', 'キー名 ' + (i + 1)));
         const invalid = props && parts.length > 1;
         action.disabled = invalid;
-        issue.textContent = invalid ? 'Properties は階層を持てません。余分な階層を外してください。' : '';
+        issue.textContent = invalid ? 'この形式は階層を持てません。余分な階層を外してください。' : '';
         value.hidden = value.labels![0].hidden = kind.value === 'null' || kind.value === 'boolean';
         bool.hidden = bool.labels![0].hidden = kind.value !== 'boolean';
     }
@@ -258,3 +258,147 @@ export function showCarry(previous: Doc, pair: Pair, side: Side, update: SourceU
     note('引き継ぐ訳　' + printable(translation));
     dialog.showModal();
 }
+
+export function showProjectSave(save: (name: string) => void) {
+    begin('作業を保存', 'ダウンロード', () => {
+        const value = name.value.trim();
+        if (!value || /[\\/]/.test(value)) throw Error('ファイル名を入力してください。');
+        save(value.toLowerCase().endsWith('.keytandem') ? value : value + '.keytandem');
+    });
+    note(
+        '開いているファイルの内容、確認済みの記録、検査設定、検索条件を平文で保存します。秘密情報を含む場合は共有に注意してください。',
+    );
+    note(
+        '「作業を開く」で再開できます。取り消し履歴は残りません。翻訳だけを書き出すときは各列の「保存」を使ってください。',
+    );
+    const name = field('input', '作業ファイル名', 'op-name');
+    name.value = 'project.keytandem';
+    dialog.showModal();
+    name.select();
+}
+
+export function showReplace(pair: Pair, ref: Side, commit: Commit) {
+    let result: { doc: Doc; before: string; text: string } | undefined;
+    let worker: Worker | undefined;
+    let timeout: number | undefined;
+    function stop() {
+        clearTimeout(timeout);
+        worker?.terminate();
+        worker = undefined;
+    }
+    begin('一括置換', '変更を適用', () => {
+        if (!result || result.doc.text !== result.before) throw Error('変更内容をもう一度確認してください。');
+        commit(result.doc, result.text);
+    });
+    const get = target(pair, ref);
+    note('選択したファイル全体の文字列値を置換します。キー名・コメント・配列内の値は対象外です。');
+    const mode = selection('検索方法', 'op-mode', [
+        ['literal', '文字列'],
+        ['regex', '正規表現（JavaScript・gu）'],
+    ]);
+    const find = field('input', '検索文字列', 'op-find');
+    const replacement = field('textarea', '置換後（空欄で削除）', 'op-replacement');
+    note('正規表現では $1 などでキャプチャを参照できます。');
+    const preview = document.createElement('button');
+    preview.className = 'ui-button';
+    preview.textContent = '変更を確認';
+    preview.id = 'op-preview';
+    const list = document.createElement('div');
+    list.className = 'replacement-list';
+    list.setAttribute('role', 'status');
+    body.append(preview, list);
+    function reset() {
+        stop();
+        list.replaceChildren();
+        issue.textContent = '';
+        action.disabled = true;
+        result = undefined;
+    }
+    reset();
+    body.addEventListener('input', reset);
+    dialog.addEventListener(
+        'close',
+        () => {
+            stop();
+            body.removeEventListener('input', reset);
+        },
+        { once: true },
+    );
+    preview.onclick = () => {
+        reset();
+        if (!find.value) {
+            issue.textContent = '検索文字列を入力してください。';
+            return;
+        }
+        const doc = get(),
+            before = doc.text;
+        list.textContent = '確認中…';
+        function fail(error: string) {
+            reset();
+            issue.textContent = error;
+        }
+        try {
+            const job = new Worker('replace-worker.js' + workerVersion);
+            worker = job;
+            timeout = window.setTimeout(
+                () => fail('時間がかかりすぎたため中断しました。検索条件を絞ってください。'),
+                10000,
+            );
+            job.onerror = () => {
+                if (worker === job) fail('置換処理を開始できませんでした。');
+            };
+            job.onmessage = ({ data }) => {
+                if (job !== worker) return;
+                stop();
+                if (data.error) {
+                    fail(data.error);
+                    return;
+                }
+                const changes: { path: string[]; before: string; after: string }[] = data.changes;
+                list.textContent = changes.length + ' キーを変更';
+                if (!changes.length) return;
+                let offset = 0;
+                function more() {
+                    for (const item of changes.slice(offset, offset + 50)) {
+                        const line = document.createElement('p');
+                        const label = document.createElement('b');
+                        label.textContent = pathText(item.path);
+                        const old = document.createElement('del'),
+                            next = document.createElement('ins');
+                        old.textContent = printable(item.before);
+                        next.textContent = printable(item.after);
+                        line.append(label, old, next);
+                        list.append(line);
+                    }
+                    offset += 50;
+                    if (offset < changes.length) {
+                        const next = document.createElement('button');
+                        next.className = 'ui-button';
+                        next.textContent = '続きを表示';
+                        next.onclick = () => {
+                            next.remove();
+                            more();
+                        };
+                        list.append(next);
+                    }
+                }
+                more();
+                result = { doc, before, text: data.text };
+                action.textContent = changes.length + ' キーに適用';
+                action.disabled = false;
+            };
+            job.postMessage({
+                text: before,
+                format: doc.format,
+                find: find.value,
+                replacement: replacement.value,
+                regex: mode.value === 'regex',
+            });
+        } catch {
+            fail('置換処理を開始できませんでした。');
+        }
+    };
+    dialog.showModal();
+    find.focus();
+}
+const workerVersion = new URL((document.currentScript as HTMLScriptElement).src).search;

@@ -1,1 +1,1 @@
-Generated from [KeyTandem Core](https://github.com/oz-coden/KeyTandem/tree/16c700f9557cf83c1f82c04ff5cd9dce6c0b33fd/packages/core/src). Edit upstream and run `node scripts/vendor-keytandem.mjs ../KeyTandem` to refresh.
+Generated from [KeyTandem Core](https://github.com/oz-coden/KeyTandem/tree/b7e1b9c79e17f75c6e0f4336cd39659279738911/packages/core/src). Edit upstream and run `node scripts/vendor-keytandem.mjs ../KeyTandem` to refresh.

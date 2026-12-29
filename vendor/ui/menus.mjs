@@ -68,6 +68,10 @@ export const menus = {
       "Aurora Rhythm"
     ],
     [
+      "metructure/",
+      "Metructure"
+    ],
+    [
       "errors/418/",
       "418 · I'm not a teapot"
     ],

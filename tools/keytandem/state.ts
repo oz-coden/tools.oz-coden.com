@@ -135,11 +135,32 @@ export function rowsFor(pair: Pair, rules: Rules, ref: Side) {
     const rows = align(pair[0]?.data ?? new Map(), pair[1]?.data ?? new Map());
     const paired = pair.every(Boolean);
     return rows.map((row) => {
-        const { matches, findings } = paired
+        const { matches, findings, placeholders } = paired
             ? inspectRow(row, rules, ref === 0 ? 'left' : 'right')
-            : { matches: [], findings: [] };
-        return { ...row, name: formatPath(row.path), findings, filters: matches };
+            : { matches: [], findings: [], placeholders: undefined };
+        return { ...row, name: formatPath(row.path), findings, filters: matches, placeholders };
     });
+}
+
+type DisplayRow = ReturnType<typeof rowsFor>[number];
+
+export function selectRows(rows: DisplayRow[], search: string, filter: string) {
+    const term = search.toLowerCase();
+    function contains(value: Value | undefined) {
+        if (value === undefined) return false;
+        return (typeof value === 'string' ? value : printable(value)).toLowerCase().includes(term);
+    }
+    const counts = { error: 0, warn: 0, info: 0 };
+    const selected = rows.filter((row) => {
+        if (term && !row.name.toLowerCase().includes(term) && !contains(row.left) && !contains(row.right))
+            return false;
+        for (const d of row.findings) counts[d.level]++;
+        if (filter === 'all') return true;
+        if (filter === 'issues') return row.findings.some((d) => d.level !== 'info');
+        if (Object.hasOwn(counts, filter)) return row.findings.some((d) => d.level === filter);
+        return row.filters.includes(filter as Rule);
+    });
+    return { selected, counts };
 }
 
 type Step = { doc: Doc; before: string; after: string };

@@ -33,6 +33,19 @@ const fixture = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.
         page.on('request', (r) => {
             if (/^https?:/.test(r.url())) requests.push(r.url());
         });
+        await button('警告 1').click();
+        assert.deepEqual(await keys(), ['messages.welcome']);
+        assert.equal(await page.innerText('.argument-diff'), '不足 {player}');
+        await button('基準にする').click();
+        assert.equal(await page.innerText('.argument-diff'), '余分 {player}');
+        await button('基準にする').click();
+        await button('警告 1').click();
+        await page.fill('#query-key', '設定を保存');
+        assert.deepEqual(await keys(), ['messages.saved']);
+        assert.equal(await page.innerText('#severity .warn'), '警告 0');
+        await page.fill('#query-key', 'normal');
+        assert.deepEqual(await keys(), ['data.mode']);
+        await page.fill('#query-key', '');
         const initial = await keys();
         assert.deepEqual(initial, [
             'data.mode',
@@ -48,6 +61,7 @@ const fixture = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.
         assert.deepEqual(await keys(), ['data.reload']);
         await button('基準にする').click();
         await button('data.stop 右 追加').click();
+        assert.ok(await page.isDisabled('#severity .warn'));
         await page.fill('.edit textarea', '停止');
         assert.deepEqual(await keys(), ['data.stop']);
         await page.keyboard.press('Escape');
@@ -143,6 +157,8 @@ const fixture = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.
                 ),
             ),
         );
+        await page.locator('.entry').nth(20).scrollIntoViewIfNeeded();
+        assert.ok(await page.locator('#names').evaluate((n) => Math.abs(n.getBoundingClientRect().top) < 1));
         await button('次へ').click();
         assert.deepEqual(await keys(), ['key60']);
         await page.fill('#query-key', 'key33');

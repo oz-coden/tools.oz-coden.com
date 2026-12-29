@@ -48,11 +48,13 @@ function yamlKey(text: string, path: Path, name?: string) {
     const [start, end] = pair.key.range
     if (name !== undefined) return splice(text, start, end, literal(name))
     if (node.flow) {
-      const next = fields[i + 1]?.key
-      if (isScalar(next) && next.range) return splice(text, start, next.range[0], '')
-      const prev = fields[i - 1]?.value
-      const left = isNode(prev) && prev.range ? prev.range[1] : node.range[0] + 1
-      return splice(text, left, node.range[1] - 1, '')
+      // A flow entry like {a, b} has no value node. Never use the previous
+      // value's range as the cut point: it may also be followed by a comment.
+      const stop = isNode(pair.value) && pair.value.range ? pair.value.range[1] : end
+      const comma = text.slice(stop).match(/^[ \t]*,[ \t]*/)?.[0]
+      if (comma) return splice(text, start, stop + comma.length, '')
+      const before = text.slice(node.range[0] + 1, start).match(/,[ \t]*$/)?.[0] ?? ''
+      return splice(text, start - before.length, stop, '')
     }
     const stop = isNode(pair.value) && pair.value.range ? pair.value.range[1] : end
     const after = /[\r\n]/.test(text[stop - 1]!) ? stop : endOfLine(text, stop)

@@ -5,6 +5,7 @@ import { parse, type Format } from '../formats.js'
 import { equal, type Mapping, type Value, formatPath } from '../model.js'
 import { serialize, json, tomlInline } from '../convert.js'
 import { encodeTomlKey, literal } from '../encode.js'
+import { propertyBlock } from './properties.js'
 import { indentAt, eol, endOfLine } from './text.js'
 
 export type Fill = 'empty' | 'copy'
@@ -158,7 +159,7 @@ export function syncMissing(
     if (groups.length !== 1 || group.path.length)
       throw Error('Properties requires flat string values at ' + formatPath(group.path))
     const block = serialize(group.entries, 'properties').slice(0, -1).replaceAll('\n', eol(text))
-    inserts = [lines(text, text.length, block)]
+    inserts = [lines(text, text.length, propertyBlock(text, block))]
   }
   // A nested YAML block may end exactly where its parent ends.
   inserts.sort((a, b) => a.at - b.at || b.depth - a.depth)

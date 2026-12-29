@@ -1,3 +1,4 @@
+import { tokens } from './placeholders.js'
 import { equal, kind, type Mapping, type Value } from './model.js'
 
 export const presets = {
@@ -63,12 +64,6 @@ export function align(left: Mapping, right: Mapping): Row[] {
   }
   walk(left, right, [])
   return rows
-}
-
-function tokens(text: string): string | null {
-  const pattern = /\{[a-zA-Z_][a-zA-Z_0-9]*\}/g
-  if (text.includes('${') || /[{}]/.test(text.replace(pattern, ''))) return null
-  return (text.match(pattern) ?? []).sort().join('|')
 }
 
 type Reference = 'left' | 'right'

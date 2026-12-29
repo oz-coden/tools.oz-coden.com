@@ -3,6 +3,12 @@ import {
     align,
     inspectRow,
     setValue,
+    addKey,
+    renameKey,
+    deleteKey,
+    syncMissing,
+    createTranslation,
+    type Fill,
     checkedScalar,
     formatForName,
     formatPath,
@@ -28,6 +34,7 @@ export {
     type Level,
     type Rule,
     type Preset,
+    type Fill,
 } from '../../vendor/keytandem/index';
 export type Side = 0 | 1;
 export const accept = extensions.map((ext) => '.' + ext).join(',');
@@ -71,7 +78,7 @@ export function typed(raw: string, type: string): Scalar {
 export class Doc {
     readonly format: Format;
     readonly initial: string;
-    saved: string;
+    saved: string | undefined;
     data: Mapping;
     constructor(
         readonly name: string,
@@ -82,6 +89,25 @@ export class Doc {
         this.format = format;
         this.data = parse(text, this.format);
         this.saved = this.initial = text;
+    }
+    template(name: string, mode: Fill) {
+        const format = formatForName(name);
+        if (!format || /[\\/\u0000-\u001f]/.test(name))
+            throw Error('ファイル名と対応する拡張子を指定してください。');
+        const next = new Doc(name, createTranslation(this.data, format, mode));
+        next.saved = undefined;
+        return next;
+    }
+    fillFrom(reference: Doc, mode: Fill) {
+        return syncMissing(reference.data, this.text, this.format, mode);
+    }
+    add(path: string[], value: Scalar) {
+        return addKey(this.text, this.format, path, value);
+    }
+    changeKey(path: string[], action: 'rename' | 'delete', name: string) {
+        return action === 'delete'
+            ? deleteKey(this.text, this.format, path)
+            : renameKey(this.text, this.format, path, name);
     }
     replace(next: string) {
         const data = parse(next, this.format);
@@ -131,8 +157,10 @@ export class History {
         this.future = this.future.filter((step) => open.includes(step.doc));
     }
     edit(doc: Doc, path: string[], value: Scalar) {
+        this.commit(doc, setValue(doc.text, doc.format, path, value));
+    }
+    commit(doc: Doc, after: string) {
         const before = doc.text;
-        const after = setValue(before, doc.format, path, value);
         if (before === after) return;
         doc.replace(after);
         this.past.push({ doc, before, after });

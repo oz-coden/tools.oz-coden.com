@@ -15,6 +15,11 @@
             </div>
             <div class="pair" id="files"></div>
             <p id="hint">左右にファイルをドロップ、または「開く」で選択。2件まとめて読み込めます。値をクリックして編集し、「保存」で形式を選べます。</p>
+            <div class="line operations">
+                <button class="ui-button" id="add-key">＋ キーを追加</button>
+                <button class="ui-button" id="sync">欠落を一括追加</button>
+                <button class="ui-button" id="template">翻訳ファイルを作成</button>
+            </div>
             <div id="message" role="alert"></div>
             <div class="line controls">
                 <input id="query-key" type="search" aria-label="キーを検索" placeholder="キーを検索">
@@ -45,10 +50,20 @@
         <details class="guide">
             <summary>使い方と対応範囲</summary>
             <p>値を選択して編集し、「確定」で反映します。欠落キーは「追加」から入力できます。元のファイルは変更されません。各列の「保存」で内容を確認し、ダウンロードしてください。</p>
-            <p>基準を切り替えると欠落の方向が変わります。検査ルールの設定と絞り込みは独立しています。翻訳では {player} などの名前付き変数の個数を確認します。</p>
+            <p>基準を切り替えると欠落の方向が変わります。検査ルールの設定と絞り込みは独立しています。翻訳では {player} などの名前付き変数に加え、%s、%d、%1$s などの引数番号・型・個数を比較します。%% は引数を消費しません。</p>
+            <p>「欠落を一括追加」は絞り込みにかかわらず基準にだけあるキーをすべて追加します。「翻訳ファイルを作成」では基準の構造から別ファイルを生成します。各行の「…」からキーの名前変更と削除ができます。階層を選ぶとその配下も対象になります。</p>
             <p>UTF-8 のマッピング形式に対応します。配列や複雑な構文は編集に制限があります。Properties は平坦な文字列のみ、TOML は null 非対応です。別形式への変換ではコメントと書式は引き継がれません。</p>
             <a href="https://github.com/oz-coden/KeyTandem">Core と CLI の説明</a> · <a href="NOTICE.txt">使用ライブラリ</a>
         </details>
+        <dialog class="ui-dialog" id="operation" aria-labelledby="op-title">
+            <h2 id="op-title"></h2>
+            <div id="op-body"></div>
+            <div class="problem" id="op-error" role="alert"></div>
+            <div class="line bottom">
+                <button class="ui-button" id="op-cancel">キャンセル</button>
+                <button class="ui-button ui-button-primary" id="op-apply"></button>
+            </div>
+        </dialog>
         <dialog class="ui-dialog" id="rules" aria-labelledby="rules-title">
             <h2 id="rules-title">検査ルール</h2>
             <p>初期値は選択中のプリセットに従います。変更はこの画面でのみ有効です。</p>

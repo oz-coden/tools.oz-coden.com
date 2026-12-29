@@ -8,14 +8,19 @@ function fail(path: Path, reason: string): never {
   throw new Error(reason + ' at ' + JSON.stringify(path))
 }
 
-function json(value: Value, indent = ''): string {
+export function json(value: Value, indent = '', compact = false): string {
   if (value instanceof Map || Array.isArray(value)) {
-    const child = indent + '  '
+    const child = compact ? '' : indent + '  '
     const [open, close, lines] =
       value instanceof Map
-        ? (['{', '}', Array.from(value, ([k, v]) => literal(k) + ': ' + json(v, child))] as const)
-        : (['[', ']', value.map((v) => json(v, child))] as const)
+        ? ([
+            '{',
+            '}',
+            Array.from(value, ([k, v]) => literal(k) + ': ' + json(v, child, compact)),
+          ] as const)
+        : (['[', ']', value.map((v) => json(v, child, compact))] as const)
     if (!lines.length) return open + close
+    if (compact) return open + lines.join(', ') + close
     return open + '\n' + child + lines.join(',\n' + child) + '\n' + indent + close
   }
   return literal(value)
@@ -30,7 +35,7 @@ function properties(data: Mapping): string {
   return output
 }
 
-function tomlInline(value: Value, path: Path): string {
+export function tomlInline(value: Value, path: Path): string {
   if (value === null) fail(path, 'TOML cannot represent null')
   if (value instanceof Map) {
     return (
@@ -64,7 +69,10 @@ function toml(data: Mapping): string {
 /** Convert a single document. Comments and layout stay with the original format. */
 export function convert(source: string, from: Format, to: Format): string {
   const data = parse(source, from)
-  if (from === to) return source
+  return from === to ? source : serialize(data, to)
+}
+
+export function serialize(data: Mapping, to: Format): string {
   let output: string
   switch (to) {
     case 'json':

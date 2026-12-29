@@ -1,5 +1,5 @@
 <!-- TOOL_HEAD -->
-    <script defer src="script.js"></script>
+    <script defer src="script.js" data-worker="replace-worker.js"></script>
 </head>
 <body>
     <!-- SITE_HEADER -->
@@ -95,7 +95,12 @@
             <p>「作業を保存」で原文・訳・確認状況・表示条件を .keytandem に保存します。平文のため共有に注意してください。手動保存のみで、作業再開時に取り消し履歴と「読込時からの変更」はリセットされます。</p>
             <p>LANG は最初の = で区切る1行1件の形式です。バックスラッシュとキー内のドットはそのまま扱い、# から始まる行はコメントとして保持します。</p>
             <p>UTF-8 のマッピング形式に対応します。配列や複雑な構文は編集に制限があります。Properties は平坦な文字列のみ、TOML は null 非対応です。別形式への変換ではコメントと書式は引き継がれません。</p>
-            <a href="https://github.com/oz-coden/KeyTandem">Core と CLI の説明</a> · <a href="NOTICE.txt">使用ライブラリ</a>
+            <nav class="line" aria-label="開発者向けリンク">
+                <a href="https://github.com/oz-coden/KeyTandem">Core と CLI の説明</a>
+                <a href="https://www.npmjs.com/package/@keytandem/core">Core（npm）</a>
+                <a href="https://www.npmjs.com/package/@keytandem/cli">CLI（npm）</a>
+                <a href="NOTICE.txt">使用ライブラリ</a>
+            </nav>
         </details>
         <dialog class="ui-dialog" id="operation" aria-labelledby="op-title">
             <h2 id="op-title"></h2>

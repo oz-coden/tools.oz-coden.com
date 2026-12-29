@@ -56,9 +56,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 
 ### KeyTandem の更新
 
-[Core](https://github.com/oz-coden/KeyTandem) の TypeScript ソースを `vendor/keytandem/` に固定し、型検査とビルドの両方で使用します。通常のビルドに別のリポジトリは不要です。
+エディターと一括置換用の Worker は [@keytandem/core](https://www.npmjs.com/package/@keytandem/core) をビルド時に取り込みます。型検査も同じパッケージを使います。実行中に npm へのアクセスは発生しません。
 
-更新時は隣の `../KeyTandem` を対象コミットにチェックアウトし、Core と同じバージョンの依存パッケージをこのリポジトリにインストールします。`node scripts/vendor-keytandem.mjs ../KeyTandem` でHEAD のソースとライセンス表記を取り込み、`npm run check` を実行してください。
+更新するときは `npm install --save-exact @keytandem/core@<version>` の `<version>` に採用する版を指定します。`npm run build -- --update-keytandem-notices` で両方のバンドルに含まれる依存ライブラリの表記を更新し、`tools/keytandem/NOTICE.txt` とロックファイルの差分を確認してから `npm run check` を実行します。
 
 ### エディターの読み込み
 

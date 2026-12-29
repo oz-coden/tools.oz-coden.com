@@ -30,7 +30,7 @@ import {
     type Level,
     type Rule,
     type Mapping,
-} from '../../vendor/keytandem/index';
+} from '@keytandem/core';
 
 export {
     Glossary,
@@ -48,7 +48,7 @@ export {
     type Rule,
     type Preset,
     type Fill,
-} from '../../vendor/keytandem/index';
+} from '@keytandem/core';
 export type Side = 0 | 1;
 export const accept = extensions.map((ext) => '.' + ext).join(',');
 export type Pair = [Doc | null, Doc | null];

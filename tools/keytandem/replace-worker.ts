@@ -1,4 +1,4 @@
-import { replaceValues } from '../../vendor/keytandem/index';
+import { replaceValues } from '@keytandem/core';
 self.onmessage = ({ data }) => {
     try {
         const result = replaceValues(data.text, data.format, data.find, data.replacement, data.regex);

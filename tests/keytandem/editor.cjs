@@ -110,10 +110,30 @@ const fixture = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.
         await page.fill('.edit textarea', '変更');
         await button('確定').click();
         await load(fixture('bad.json', '{'));
-        await page.locator('#message:not(:empty)').waitFor();
+        await page.locator('#message').filter({ hasText: '読み込めませんでした' }).waitFor();
         assert.match(await page.innerText('#rows'), /変更/);
         await button('左の保存・変換').click();
         assert.equal(await download('single.properties'), '# original\r\na.b=変更\r\n');
+        // Opening a second file must not erase edits or history for the first.
+        const rightFile = (name, text) =>
+            page.locator('input[type=file]').last().setInputFiles(fixture(name, text));
+        await rightFile('other.json', '{"a.b":"Hello"}');
+        await page.locator('.filename').filter({ hasText: 'other.json' }).waitFor();
+        assert.ok(await page.isEnabled('#undo'), 'left file retains its undo stack');
+        await page.click('#undo');
+        assert.equal(await button('["a.b"] 左 編集').innerText(), 'one');
+        await rightFile('new.json', '{"a.b":"World"}');
+        await page.locator('.filename').filter({ hasText: 'new.json' }).waitFor();
+        await page.click('#redo');
+        assert.equal(await button('["a.b"] 左 編集').innerText(), '変更');
+        assert.equal(await button('["a.b"] 右 編集').innerText(), 'World');
+        await rightFile('json', '{"invalid":1}');
+        await page.locator('#message').filter({ hasText: '拡張子' }).waitFor();
+        assert.equal(await button('["a.b"] 右 編集').innerText(), 'World');
+        await rightFile('labels.yaml', 'labels: !!set {first,second}');
+        await page.locator('#message').filter({ hasText: 'Unsupported YAML' }).waitFor();
+        assert.equal(await button('["a.b"] 右 編集').innerText(), 'World');
+        await page.click('#reset');
         await page.setViewportSize({ width: 320, height: 780 });
         await load(
             fixture(

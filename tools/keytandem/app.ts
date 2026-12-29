@@ -11,8 +11,9 @@ import {
     printable,
     typed,
     pathText,
-    align,
-    extensions,
+    accept,
+    formats,
+    type Preset,
     type Side,
     type Pair,
     type Row,
@@ -20,7 +21,6 @@ import {
     type Level,
     type Rule,
 } from './state';
-import { convert } from '../../vendor/keytandem.mjs';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') {
@@ -128,7 +128,7 @@ async function load(files: File[], side: Side) {
             if (!pair[ref]) ref = side;
         }
         example = false;
-        history = new History();
+        history.retain(pair);
         refresh(true);
     } catch (e) {
         message.textContent = '読み込めませんでした。' + error(e);
@@ -150,7 +150,7 @@ function files() {
         picker.type = 'file';
         picker.multiple = true;
         picker.hidden = true;
-        picker.accept = '.json,.yaml,.yml,.toml,.properties';
+        picker.accept = accept;
         picker.setAttribute('aria-label', side + 'のファイル');
         picker.onchange = () => {
             const files = Array.from(picker.files ?? []);
@@ -197,8 +197,8 @@ function files() {
         if (doc) title.append(base);
         $('names').append(title);
     }
-    $<HTMLButtonElement>('undo').disabled = editing || !history.past.length;
-    $<HTMLButtonElement>('redo').disabled = editing || !history.future.length;
+    $<HTMLButtonElement>('undo').disabled = editing || !history.canUndo;
+    $<HTMLButtonElement>('redo').disabled = editing || !history.canRedo;
     for (const control of [query, filter, preset, $<HTMLButtonElement>('settings')])
         control.disabled = editing;
 }
@@ -293,7 +293,7 @@ function render() {
             (filter.value === 'all' ||
                 (filter.value === 'issues'
                     ? r.findings.some((d) => d.level !== 'info')
-                    : r.filters.includes(filter.value))),
+                    : r.filters.includes(filter.value as Rule))),
     );
     const total = Math.max(1, Math.ceil(selected.length / limit));
     page = Math.min(page, total - 1);
@@ -348,12 +348,12 @@ function ruleFields() {
     for (const id of allRules) {
         const label = el('label', '', labels[id]),
             select = el('select');
-        for (const level of levels as Level[]) select.add(new Option(levelNames[level], level));
+        for (const level of levels) select.add(new Option(levelNames[level], level));
         select.value = rules[id];
-        label.classList.toggle('modified', rules[id] !== presets[preset.value][id]);
+        label.classList.toggle('modified', rules[id] !== presets[preset.value as Preset][id]);
         select.onchange = () => {
             rules[id] = select.value as Level;
-            label.classList.toggle('modified', rules[id] !== presets[preset.value][id]);
+            label.classList.toggle('modified', rules[id] !== presets[preset.value as Preset][id]);
             refresh();
         };
         label.append(select);
@@ -367,10 +367,7 @@ function showExport(doc: Doc) {
     const diff = changes.querySelector('div')!;
     changes.open = false;
     diff.replaceChildren();
-    const original = new Doc(doc.name, doc.initial);
-    const changed = (align(original.data, doc.data) as Row[]).filter(
-        (row) => printable(row.left) !== printable(row.right),
-    );
+    const changed = doc.changes();
     changes.hidden = !changed.length;
     changes.querySelector('summary')!.textContent = '読込時からの変更 ' + changed.length + ' 件';
     for (const row of changed) {
@@ -385,22 +382,22 @@ function showExport(doc: Doc) {
         diff.append(p);
     }
     fmt.replaceChildren();
-    for (const ext of extensions)
+    for (const ext of formats)
         fmt.add(new Option(ext.toUpperCase() + (ext === doc.format ? '（元の形式）' : ''), ext));
     fmt.value = doc.format;
-    let content = '',
-        name = '';
+    let output: ReturnType<Doc['output']> | undefined;
     function update() {
         const format = fmt.value as Format;
         const same = format === doc.format;
-        name = same ? doc.name : doc.name.replace(/\.[^.]+$/, '') + '.' + format;
-        $('save-title').textContent = name;
+        output = undefined;
+        $('save-title').textContent = doc.name;
         $('notice').textContent = same
             ? '元のファイルを変更せずにダウンロードします。'
             : '変換するとコメントや元の書式は失われます。';
         try {
-            content = same ? doc.text : convert(doc.text, doc.format, format);
-            $('preview').textContent = content;
+            output = doc.output(format);
+            $('save-title').textContent = output.name;
+            $('preview').textContent = output.content;
             destination.disabled = false;
         } catch (e) {
             $('preview').textContent = '変換できません。' + error(e);
@@ -410,6 +407,8 @@ function showExport(doc: Doc) {
     fmt.onchange = update;
     update();
     destination.onclick = () => {
+        if (!output) return;
+        const { name, content } = output;
         const a = el('a');
         const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
         a.download = name;
@@ -438,7 +437,7 @@ $('settings').onclick = () => {
 };
 $('done').onclick = () => settings.close();
 $('restore').onclick = () => {
-    rules = { ...presets[preset.value] };
+    rules = { ...presets[preset.value as Preset] };
     ruleFields();
     refresh();
 };
@@ -456,7 +455,7 @@ query.oninput = filter.onchange = () => {
     render();
 };
 preset.onchange = () => {
-    rules = { ...presets[preset.value] };
+    rules = { ...presets[preset.value as Preset] };
     page = 0;
     refresh();
 };

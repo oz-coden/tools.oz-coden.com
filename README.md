@@ -56,9 +56,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 
 ### KeyTandem の更新
 
-[Core](https://github.com/oz-coden/KeyTandem) の TypeScript ソースから生成した `vendor/keytandem.mjs` を固定して使用します。通常のビルドに別のリポジトリは不要です。
+[Core](https://github.com/oz-coden/KeyTandem) の TypeScript ソースを `vendor/keytandem/` に固定し、型検査とビルドの両方で使用します。通常のビルドに別のリポジトリは不要です。
 
-更新時は隣の `../KeyTandem` を対象コミットにチェックアウトし、Core と同じバージョンの依存パッケージをこのリポジトリにインストールします。`node scripts/vendor-keytandem.mjs ../KeyTandem <40桁のコミットID>` でモジュールとライセンス表記を再生成し、`npm run check` を実行してください。
+更新時は隣の `../KeyTandem` を対象コミットにチェックアウトし、Core と同じバージョンの依存パッケージをこのリポジトリにインストールします。`node scripts/vendor-keytandem.mjs ../KeyTandem` でHEAD のソースとライセンス表記を取り込み、`npm run check` を実行してください。
 
 ### エディターの読み込み
 

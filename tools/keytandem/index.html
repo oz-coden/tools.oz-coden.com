@@ -1,0 +1,69 @@
+<!-- TOOL_HEAD -->
+    <script defer src="script.js"></script>
+</head>
+<body>
+    <!-- SITE_HEADER -->
+    <main class="ui-main">
+        <!-- TOOL_HEADING -->
+        <section class="ui-panel kt" aria-label="ファイルの比較と編集">
+            <div class="line top">
+                <h2 class="tool-title"><!-- TOOL_ICON compare -->ファイル比較 <span id="example">サンプル</span></h2>
+                <div class="line">
+                    <button class="ui-button ui-button-quiet" id="reset">クリア</button>
+                    <button class="ui-button" id="settings"><!-- TOOL_ICON settings -->検査ルール</button>
+                </div>
+            </div>
+            <div class="pair" id="files"></div>
+            <p id="hint">左右にファイルをドロップ、または「開く」で選択。2件まとめて読み込めます。値をクリックして編集し、「保存」で形式を選べます。</p>
+            <div id="message" role="alert"></div>
+            <div class="line controls">
+                <input id="query-key" type="search" aria-label="キーを検索" placeholder="キーを検索">
+                <select aria-label="絞り込み" id="filter">
+                    <option value="all">すべて</option>
+                    <option value="issues">エラー・警告</option>
+                    <option value="missing">欠落のみ</option>
+                    <option value="extra">対象のみ</option>
+                    <option value="empty">空文字</option>
+                    <option value="type">型違い</option>
+                    <option value="changed">値違い</option>
+                    <option value="placeholders">変数の不一致</option>
+                </select>
+                <select aria-label="プリセット" id="preset">
+                    <option value="translation">翻訳</option>
+                    <option value="config">一般設定</option>
+                </select>
+                <div class="line" id="history">
+                    <button id="undo" class="ui-button" disabled aria-label="元に戻す">↶ 戻す</button>
+                    <button id="redo" class="ui-button" disabled aria-label="やり直す">↷ やり直す</button>
+                </div>
+            </div>
+            <div id="summary" class="line" role="status"></div>
+            <div id="names" class="pair"></div>
+            <div id="rows"></div>
+            <div id="pages" class="line"></div>
+        </section>
+        <details class="guide">
+            <summary>使い方と対応範囲</summary>
+            <p>値を選択して編集し、「確定」で反映します。欠落キーは「追加」から入力できます。元のファイルは変更されません。各列の「保存」で内容を確認し、ダウンロードしてください。</p>
+            <p>基準を切り替えると欠落の方向が変わります。検査ルールの設定と絞り込みは独立しています。翻訳では {player} などの名前付き変数の個数を確認します。</p>
+            <p>UTF-8 のマッピング形式に対応します。配列や複雑な構文は編集に制限があります。Properties は平坦な文字列のみ、TOML は null 非対応です。別形式への変換ではコメントと書式は引き継がれません。</p>
+            <a href="https://github.com/oz-coden/KeyTandem">Core と CLI の説明</a> · <a href="NOTICE.txt">使用ライブラリ</a>
+        </details>
+        <dialog class="ui-dialog" id="rules" aria-labelledby="rules-title">
+            <h2 id="rules-title">検査ルール</h2>
+            <p>初期値は選択中のプリセットに従います。変更はこの画面でのみ有効です。</p>
+            <div id="rule-fields"></div>
+            <div class="line bottom"><button id="restore" class="ui-button">初期値に戻す</button><button class="ui-button ui-button-primary" id="done">閉じる</button></div>
+        </dialog>
+        <dialog class="ui-dialog" id="export" aria-labelledby="save-title">
+            <h2 id="save-title">保存内容の確認</h2>
+            <label for="format">出力形式</label>
+            <select id="format"></select>
+            <p id="notice" role="status"></p>
+            <details id="changes"><summary>変更箇所</summary><div></div></details>
+            <pre id="preview" tabindex="0"></pre>
+            <div class="line bottom"><button class="ui-button" id="cancel">キャンセル</button><button class="ui-button ui-button-primary" id="download">ダウンロード</button></div>
+        </dialog>
+    </main>
+</body>
+</html>

@@ -1,0 +1,292 @@
+.kt {
+    --g: clamp(10px, 2vw, 22px);
+    padding-bottom: 12px;
+}
+.line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.top,
+.bottom,
+#pages {
+    justify-content: space-between;
+}
+.kt h2.tool-title {
+    margin: 0;
+}
+#example,
+.label {
+    font-size: var(--ui-compact);
+    border-radius: 5px;
+    padding: 2px 7px;
+    background: var(--quiet);
+    color: var(--sub);
+    font-weight: 550;
+}
+.pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--g);
+}
+#files {
+    margin-top: 16px;
+}
+.slot {
+    border: 1px dashed var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.slot.hover {
+    background: var(--quiet);
+    border-color: var(--blue);
+}
+.filename {
+    flex: 1;
+    min-width: min(100%, 120px);
+    overflow-wrap: anywhere;
+    font: 600 var(--ui-small)/1.45 var(--ui-mono);
+}
+.filename small {
+    display: block;
+    font: 500 var(--ui-compact)/1.6 system-ui;
+    color: var(--sub);
+}
+.slot .ui-button {
+    padding-inline: 12px;
+}
+.slot .ui-button svg,
+.top .ui-button svg {
+    width: 17px;
+    height: 17px;
+}
+.kt button:disabled {
+    opacity: 0.5;
+}
+#hint,
+.guide,
+.ui-dialog p {
+    color: var(--sub);
+    font-size: var(--ui-caption);
+    line-height: 1.65;
+    margin: 10px 0 18px;
+}
+#message:not(:empty),
+.problem {
+    margin: 12px 0;
+    color: var(--orange);
+    overflow-wrap: anywhere;
+}
+.controls {
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+}
+.controls select,
+.edit select,
+#rules select {
+    width: auto;
+    max-width: 100%;
+}
+#query-key {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+#summary {
+    margin: 12px 0;
+    font-size: var(--ui-caption);
+    color: var(--sub);
+}
+#summary strong {
+    margin-right: auto;
+    color: var(--fg);
+}
+#names {
+    border-block: 1px solid var(--rule);
+    background: var(--quiet);
+    padding: 0 12px;
+    border-radius: 6px;
+}
+#names span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    font-size: var(--ui-caption);
+    font-weight: 650;
+    padding-block: 6px;
+    min-height: 52px;
+}
+#names button {
+    color: var(--blue);
+    background: none;
+    border: 0;
+    font-size: var(--ui-compact);
+    font-weight: 650;
+    padding: 4px 0;
+    min-height: 44px;
+    min-width: 44px;
+    cursor: pointer;
+}
+#names button:disabled {
+    color: var(--sub);
+    cursor: default;
+}
+.entry {
+    padding: 15px 0 16px;
+    border-bottom: 1px solid var(--rule);
+}
+.entry .line {
+    margin-bottom: 8px;
+}
+.entry code {
+    font: 600 var(--ui-caption)/1.6 var(--ui-mono);
+    overflow-wrap: anywhere;
+}
+.label.error,
+.missing {
+    color: light-dark(#a13032, #ffacaa);
+    background: light-dark(#fef2f2, #362022);
+}
+.label.warn {
+    color: var(--orange);
+    background: color-mix(in srgb, var(--orange) 10%, var(--bg));
+}
+.label.info {
+    color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 9%, var(--bg));
+}
+.cell {
+    border: 1px solid var(--rule);
+    background: var(--c-bg-card);
+    color: var(--fg);
+    border-radius: var(--ui-radius);
+    text-align: left;
+    min-height: 46px;
+    padding: 9px 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 14em;
+    overflow: auto;
+    min-width: 0;
+}
+button.cell {
+    cursor: pointer;
+}
+button.cell:hover {
+    border-color: var(--blue);
+}
+.cell.missing {
+    color: var(--blue);
+    border: 1px dashed currentColor;
+    background: color-mix(in srgb, var(--blue) 4%, var(--bg));
+}
+.cell small {
+    display: block;
+    color: var(--sub);
+}
+.kt .edit textarea {
+    min-height: 82px;
+    max-height: 35vh;
+    width: 100%;
+    margin: 0 0 8px;
+}
+.edit {
+    min-width: 0;
+}
+.edit .line {
+    margin: 0;
+}
+#pages {
+    padding-top: 12px;
+}
+.guide {
+    margin-top: 20px;
+}
+.guide summary,
+#changes summary {
+    cursor: pointer;
+}
+.ui-dialog {
+    width: min(94vw, 640px);
+    max-height: 90dvh;
+    overflow: auto;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+}
+#rule-fields label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+#rule-fields label.modified {
+    color: var(--blue);
+}
+.ui-dialog .bottom {
+    margin-top: 18px;
+}
+#preview,
+#changes p {
+    font: var(--ui-caption)/1.6 var(--ui-mono);
+    background: var(--quiet);
+    white-space: pre-wrap;
+    padding: 12px;
+    max-height: 35vh;
+    overflow: auto;
+}
+#changes del {
+    color: var(--orange);
+}
+#changes ins {
+    color: var(--green);
+}
+@media (max-width: 660px) {
+    #files {
+        grid-template-columns: 1fr;
+    }
+    .slot {
+        padding: 9px;
+    }
+    .slot .filename {
+        flex-basis: 100%;
+    }
+    .controls select {
+        flex: 1;
+        min-width: 105px;
+    }
+    #history {
+        width: 100%;
+    }
+    #query-key {
+        flex-basis: 100%;
+    }
+    #summary strong {
+        width: 100%;
+    }
+    .kt .cell {
+        padding: 8px;
+        font-size: var(--ui-caption);
+    }
+    #names {
+        padding: 0 6px;
+    }
+    #names span {
+        display: block;
+        min-width: 0;
+    }
+    #names button {
+        display: block;
+    }
+    .edit .ui-button {
+        width: 100%;
+        padding-inline: 4px;
+    }
+}

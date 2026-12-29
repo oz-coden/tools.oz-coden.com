@@ -77,3 +77,31 @@ test('search matches both columns, while severity counts respect search and igno
     assert.equal(selectRows(rows, 'hello', 'error').counts.error, 0);
     assert.equal(selectRows(rows, '', 'error').selected[0].name, 'extra');
 });
+
+test('source events are independent of left/right, stale keys and type conflicts', () => {
+    const before = new Doc('before.json', '{"timer":"5 seconds","gone":"old","x":"was","menu.old":"Exit"}');
+    const now = new Doc('now.json', '{"timer":"10 seconds","x":{"title":"New"},"menu.new":"Exit"}');
+    const target = new Doc('ja.json', '{"timer":"5秒","x":{"title":"新"},"menu.old":"終了"}');
+    for (const side of [0, 1]) {
+        const pair = side ? [target, now] : [now, target];
+        const rows = rowsFor(pair, presets.translation, side, before);
+        const select = (query, filter) => selectRows(rows, query, filter).selected;
+        assert.equal(select('', 'updates').length, 5);
+        assert.equal(select('5 seconds', 'review')[0].name, 'timer');
+        assert.equal(select('', 'missing').length, 1);
+        assert.equal(select('gone', 'updates')[0].contextOnly, true);
+        assert.equal(select('was', 'review')[0].contextOnly, true);
+        assert.equal(select('終了', 'renames')[0].name, '["menu.new"]');
+        assert.equal(select('', 'extra').length, 1);
+    }
+    const history = new History();
+    history.commit(target, target.carry(before, now, ['menu.new']));
+    assert.equal(target.data.get('menu.new'), '終了');
+    assert.ok(!target.data.has('menu.old'));
+    history.move(false);
+    assert.equal(target.text, target.initial);
+    assert.equal(
+        rowsFor([now, target], presets.translation, 0).some((r) => r.update),
+        false,
+    );
+});

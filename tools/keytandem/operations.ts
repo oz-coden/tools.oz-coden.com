@@ -1,4 +1,15 @@
-import { pathText, sides, typed, type Side, type Pair, type Doc, type Row, type Fill } from './state';
+import {
+    printable,
+    type SourceUpdate,
+    pathText,
+    sides,
+    typed,
+    type Side,
+    type Pair,
+    type Doc,
+    type Row,
+    type Fill,
+} from './state';
 
 const dialog = document.getElementById('operation') as HTMLDialogElement;
 const body = document.getElementById('op-body')!;
@@ -71,7 +82,7 @@ function fillMode() {
     note('数値・真偽値・null はそのまま残します。');
     return () => select.value as Fill;
 }
-export function showSync(pair: Pair, side: Side, missing: string[], commit: Commit) {
+export function showSync(pair: Pair, side: Side, missing: string[], commit: Commit, renames: number) {
     const ref = pair[side]!;
     const doc = pair[side ? 0 : 1]!;
     begin('欠落を一括追加', missing.length + ' 件を追加', () => {
@@ -79,6 +90,12 @@ export function showSync(pair: Pair, side: Side, missing: string[], commit: Comm
     });
     note((side ? '右 · ' : '左 · ') + ref.name + (side ? ' → 左 · ' : ' → 右 · ') + doc.name);
     note('絞り込みにかかわらず、以下のキーを追加します。既存の値は変更しません。');
+    if (renames)
+        note(
+            '改名候補が ' +
+                renames +
+                ' 件あります。先に一括追加すると訳を引き継げなくなります。必要ならキャンセルして改名候補を確認してください。',
+        ).className = 'problem';
     const list = document.createElement('pre');
     list.className = 'op-list';
     list.textContent = missing.join('\n');
@@ -225,5 +242,19 @@ export function showKey(pair: Pair, ref: Side, row: Row, commit: Commit) {
     select.onchange = selectKey;
     body.onchange = update;
     selectKey();
+    dialog.showModal();
+}
+
+export function showCarry(previous: Doc, pair: Pair, side: Side, update: SourceUpdate, commit: Commit) {
+    const doc = pair[side ? 0 : 1]!;
+    const ref = pair[side]!;
+    const { from, translation } = update.rename!;
+    begin('訳の引き継ぎ', '改名して引き継ぐ', () => {
+        commit(doc, doc.carry(previous, ref, update.path));
+    });
+    note((side ? '左' : '右') + 'の ' + doc.name + ' で次のキーを改名します。旧キーは残りません。');
+    note(pathText(from) + ' → ' + pathText(update.path));
+    note('原文　' + printable(update.current));
+    note('引き継ぐ訳　' + printable(translation));
     dialog.showModal();
 }

@@ -290,3 +290,67 @@ button.cell:hover {
         padding-inline: 4px;
     }
 }
+.operations {
+    margin-bottom: 16px;
+}
+.key-menu {
+    margin-left: auto;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--sub);
+    background: transparent;
+    border: 0;
+    min-width: 44px;
+    min-height: 44px;
+    margin-block: -9px;
+    border-radius: var(--ui-radius);
+    cursor: pointer;
+}
+.key-menu:hover,
+.key-menu:focus-visible {
+    background: var(--quiet);
+    color: var(--blue);
+}
+#op-body label {
+    display: block;
+    margin-block: 14px 5px;
+    font-weight: 600;
+    font-size: var(--ui-caption);
+}
+#op-body [hidden] {
+    display: none;
+}
+#op-body :is(input, select, textarea) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+#op-body textarea {
+    min-height: 86px;
+}
+#op-body .key-segment {
+    margin-block: 8px;
+}
+#op-body .key-segment input {
+    flex: 1;
+}
+.op-list {
+    margin: 0;
+    background: var(--quiet);
+    max-height: 24vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 12px;
+    font: var(--ui-caption)/1.6 var(--ui-mono);
+}
+#op-apply.danger {
+    color: white;
+    background: #ac2b2e;
+    border-color: #ac2b2e;
+}
+@media (max-width: 600px) {
+    .operations .ui-button {
+        flex: 1 1 auto;
+    }
+}

@@ -13,6 +13,8 @@ export {
   type Rule,
   type Rules,
 } from './check.js'
-export { setValue } from './edit/index.js'
+export { setValue, addKey } from './edit/index.js'
 export { convert } from './convert.js'
 export { checkedScalar, formatPath, equal } from './model.js'
+export { deleteKey, renameKey } from './edit/keys.js'
+export { syncMissing, createTranslation, type Fill } from './edit/sync.js'

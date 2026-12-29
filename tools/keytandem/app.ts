@@ -1,3 +1,4 @@
+import { showAdd, showKey, showSync, showTemplate } from './operations';
 import {
     Doc,
     History,
@@ -197,6 +198,12 @@ function files() {
         if (doc) title.append(base);
         $('names').append(title);
     }
+    const missing = missingKeys();
+    $('sync').textContent = '欠落を一括追加（' + missing.length + '）';
+    $<HTMLButtonElement>('sync').disabled = editing || !missing.length;
+    $<HTMLButtonElement>('template').disabled = editing || !pair[ref];
+    $<HTMLButtonElement>('add-key').disabled = editing || !pair.some(Boolean);
+    for (const menu of list.querySelectorAll<HTMLButtonElement>('.key-menu')) menu.disabled = editing;
     $<HTMLButtonElement>('undo').disabled = editing || !history.canUndo;
     $<HTMLButtonElement>('redo').disabled = editing || !history.canRedo;
     for (const control of [query, filter, preset, $<HTMLButtonElement>('settings')])
@@ -313,6 +320,10 @@ function render() {
             head.append(
                 el('span', 'label ' + d.level, d.rule === 'unchecked' ? '変数の検査対象外' : labels[d.rule]),
             );
+        const menu = button('…', () => showKey(pair, ref, row, commit), 'key-menu');
+        menu.setAttribute('aria-label', row.name + ' のキー操作');
+        menu.title = '名前変更・削除';
+        head.append(menu);
         values.append(cell(row, 0), cell(row, 1));
         block.append(head, values);
         list.append(block);
@@ -430,6 +441,26 @@ function showExport(doc: Doc) {
     save.showModal();
 }
 
+function missingKeys() {
+    return rows.filter((row) => row.filters.includes('missing')).map((row) => row.name);
+}
+function commit(doc: Doc, after: string) {
+    history.commit(doc, after);
+    refresh();
+}
+$('add-key').onclick = () => showAdd(pair, ref, commit);
+$('sync').onclick = () => showSync(pair[ref]!, pair[ref === 0 ? 1 : 0]!, missingKeys(), commit);
+$('template').onclick = () => {
+    const target = ref === 0 ? 1 : 0;
+    showTemplate(pair[ref]!, !pair[target], (doc, open) => {
+        if (!open) {
+            showExport(doc);
+            return;
+        }
+        pair[target] = doc;
+        refresh(true);
+    });
+};
 $('cancel').onclick = () => save.close();
 $('settings').onclick = () => {
     ruleFields();

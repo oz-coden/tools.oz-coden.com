@@ -47,6 +47,11 @@ export const menus = {
       "Markdown Editor"
     ],
     [
+      "keytandem/",
+      "KeyTandem",
+      "KeyTandem"
+    ],
+    [
       "diff-merge/",
       "テキスト差分比較",
       "Text Compare"

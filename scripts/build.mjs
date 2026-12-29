@@ -1,3 +1,4 @@
+import { build } from 'esbuild';
 import { copyPublic } from './public-files.mjs';
 import { buildEditors } from './monaco/build.mjs';
 import { toolIcons } from './tool-icons.mjs';
@@ -68,6 +69,11 @@ await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await copySharedUI();
 await buildEditors(root, output);
+await build({
+    entryPoints: [join(root, 'tools/keytandem/app.ts')],
+    outfile: join(output, 'keytandem/script.js'),
+    bundle: true, platform: 'browser', target: 'es2022', minify: true
+});
 for (const file of ['notice.css', 'workspace.css', 'editor.css', 'editor.js']) {
     await cp(join(root, 'scripts', file), join(output, 'vendor/ui', file));
 }

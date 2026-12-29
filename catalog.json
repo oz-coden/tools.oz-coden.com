@@ -59,6 +59,12 @@
       "description": "Markdownを書きながらプレビュー。ファイル保存とブラウザ内の自動保存に対応。"
     },
     {
+      "slug": "keytandem",
+      "title": "KeyTandem",
+      "category": "データ",
+      "description": "JSON・YAML・TOML・Properties をキーごとに並べて、翻訳漏れの確認や設定の編集、形式変換ができます。"
+    },
+    {
       "slug": "diff-merge",
       "title": "テキスト差分比較",
       "category": "テキスト",

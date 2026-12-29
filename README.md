@@ -18,6 +18,7 @@
 | [二次元コードジェネレーター](tools/2d-code-generator/) | テキストやURLを二次元コードに。PNG・SVG保存と印刷に対応。 |
 | [レシピJSON → KubeJS](tools/minecraft-datapack-to-kubejs/) | データパックのレシピJSONを、KubeJSスクリプトへ一括変換。 |
 | [Markdown Editor](tools/markdown-editor/) | Markdownを書きながらプレビュー。ファイル保存とブラウザ内の自動保存に対応。 |
+| [KeyTandem](tools/keytandem/) | JSON・YAML・TOML・Properties をキーごとに並べて、翻訳漏れの確認や設定の編集、形式変換ができます。 |
 | [テキスト差分比較](tools/diff-merge/) | 左右に貼り付けるか、ファイルをドロップして比較。異なる行と文字を色分けし、編集すると差分を更新します。 |
 | [いろどり](tools/irodori/) | 回答に合わせて質問が変わる性格テスト。5つの傾向と、その中の違いを振り返れます。 |
 <!-- catalog:end -->
@@ -52,6 +53,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 4. `tests/<slug>/` に `*.test.cjs`（Node のテスト）または `*.cjs`（直接実行する検査）を置きます。[横断テスト](tests/browser.cjs) は生成した一覧と各ツールを開きます。
 5. `npm run sync:catalog` でこの README の表を更新し、`npm run check` を実行します。表の生成範囲は直接編集しません。`tools/` のディレクトリ名と台帳の `slug` は一致させます。
 6. 管理者はサイト間の同期を行い、一覧・作品紹介・横断検索・メニュー・共有画像を確認します。ツールの実装だけを変更した場合は、台帳の再登録は不要です。
+
+### KeyTandem の更新
+
+[Core](https://github.com/oz-coden/KeyTandem) の TypeScript ソースから生成した `vendor/keytandem.mjs` を固定して使用します。通常のビルドに別のリポジトリは不要です。
+
+更新時は隣の `../KeyTandem` を対象コミットにチェックアウトし、Core と同じバージョンの依存パッケージをこのリポジトリにインストールします。`node scripts/vendor-keytandem.mjs ../KeyTandem <40桁のコミットID>` でモジュールとライセンス表記を再生成し、`npm run check` を実行してください。
 
 ### エディターの読み込み
 

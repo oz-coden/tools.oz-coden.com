@@ -23,9 +23,12 @@ export function* langLines(text: string) {
     }
   }
 }
-export function lang(text: string) {
+export function lang(text: string, locations?: import('./formats.js').Locations) {
   const result: Mapping = new Map()
-  for (const { key, value, line } of langLines(text)) put(result, key, value, 'line ' + line)
+  for (const { key, value, line, at, end } of langLines(text)) {
+    put(result, key, value, 'line ' + line)
+    locations?.string(result, key, at + 1, end)
+  }
   return result
 }
 function keyText(key: string) {

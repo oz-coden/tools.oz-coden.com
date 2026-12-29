@@ -11,11 +11,14 @@ const bundle = buildSync({
     platform: 'browser',
     globalName: 'editor',
 }).outputFiles[0].text;
-const { Doc, History, rowsFor, presets, selectRows } = runInNewContext(bundle + ';editor', {
-    TextEncoder,
-    TextDecoder,
-    URL,
-});
+const { Glossary, compare, Doc, History, rowsFor, presets, selectRows } = runInNewContext(
+    bundle + ';editor',
+    {
+        TextEncoder,
+        TextDecoder,
+        URL,
+    },
+);
 
 test('replacing a document forgets only the closed document, even for identical filenames', () => {
     const a = new Doc('a.yml', 'key: start');
@@ -127,4 +130,45 @@ test('review decisions track the source and translation, with diagnostics indepe
     assert.equal(row().confirmed, true);
     history.retain([ja, now]);
     assert.equal(history.canUndo, false);
+});
+
+test('incremental edits match full inspection across key ordering, direction and group changes', () => {
+    for (const side of [0, 1]) {
+        const en = new Doc('en.json', '{"a":"Item","b":"Other","c":"Item","d":"Item","e":"Item"}');
+        const ja = new Doc('ja.json', '{"d":"品","b":"他","c":"品","orphan":"余分"}');
+        const pair = side ? [ja, en] : [en, ja];
+        const glossary = new Glossary([['Item', '品']]);
+        const view = compare(pair, presets.translation, side, undefined, new Set(), glossary);
+        for (const [key, value] of [
+            ['a', '物'],
+            ['d', '物'],
+            ['c', ''],
+            ['c', '物'],
+            ['e', '品'],
+            ['e', '物'],
+        ]) {
+            const row = view.rows.find((r) => r.path[0] === key);
+            ja.edit([key], value);
+            assert.ok(view.updateTarget(row, value));
+            const rebuilt = compare(pair, presets.translation, side, undefined, new Set(), glossary);
+            assert.deepEqual(view.rows, rebuilt.rows);
+        }
+    }
+});
+
+test('a review candidate enters translation memory only after approval and leaves on re-edit', () => {
+    const old = new Doc('before.json', '{"a":"Old","b":"New"}');
+    const en = new Doc('en.json', '{"a":"New","b":"New"}');
+    const ja = new Doc('ja.json', '{"a":"訳","b":""}');
+    const reviewed = new Set();
+    const build = () => compare([en, ja], presets.translation, 0, old, reviewed);
+    let view = build();
+    assert.equal(view.suggestions(view.rows[1]).length, 0);
+    reviewed.add(view.rows[0].reviewKey);
+    view = build();
+    assert.equal(view.suggestions(view.rows[1])[0].text, '訳');
+    ja.edit(['a'], '変更');
+    view.updateTarget(view.rows[0], '変更');
+    assert.equal(view.suggestions(view.rows[1]).length, 0);
+    assert.deepEqual(view.rows, build().rows);
 });

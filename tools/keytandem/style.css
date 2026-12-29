@@ -584,3 +584,65 @@ button.cell:hover:not(:disabled) {
         flex: auto;
     }
 }
+#term-options {
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+#terms code {
+    overflow-wrap: anywhere;
+}
+#term-list,
+.kt-choices {
+    max-height: 34vh;
+    overflow: auto;
+}
+.term-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 58px;
+    gap: 6px;
+    align-items: start;
+    margin: 6px 0;
+    font-size: var(--ui-caption);
+}
+#terms textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    resize: vertical;
+    padding: 9px 6px;
+    font: inherit;
+}
+.term-pair button {
+    padding-inline: 4px;
+}
+.kt-choices {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 10px;
+    font-size: var(--ui-caption);
+    color: var(--sub);
+}
+.kt-choices button {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: left;
+    padding: 8px 10px;
+    height: auto;
+    min-width: 0;
+}
+.kt-choices small {
+    display: block;
+    color: var(--sub);
+    font-family: var(--ui-mono);
+    font-weight: 400;
+}
+.kt-terms {
+    margin: 4px 0 0;
+    font-size: var(--ui-caption);
+    color: var(--sub);
+    overflow-wrap: anywhere;
+}

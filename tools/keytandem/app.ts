@@ -1,3 +1,4 @@
+import { editGlossary, addSuggestions } from './vocabulary';
 import { openProject, saveProject } from './project';
 import { showProgress, nextPending } from './progress';
 import {
@@ -14,7 +15,9 @@ import {
     Doc,
     History,
     sides,
-    rowsFor,
+    compare,
+    Glossary,
+    glossaryText,
     selectRows,
     allRules,
     labels,
@@ -29,7 +32,7 @@ import {
     type Preset,
     type Side,
     type Pair,
-    type Row,
+    type DisplayRow,
     type Format,
     type Level,
     type Rule,
@@ -94,7 +97,10 @@ const revision = revisionPanel(filter, (value) => {
     page = 0;
     render();
 });
-let rows = rowsFor(pair, rules, ref);
+let glossary = new Glossary();
+let savedGlossary = glossaryText(glossary);
+let comparison: ReturnType<typeof compare>;
+let rows: DisplayRow[];
 
 let confirmed = new Set<string>();
 let savedReviews = new Set<string>();
@@ -102,8 +108,10 @@ let checkpoints = new Map<Doc, string>();
 const reviewsDirty = () =>
     confirmed.size !== savedReviews.size || [...confirmed].some((k) => !savedReviews.has(k));
 const changed = (doc: Doc | null) => doc?.dirty && checkpoints.get(doc) !== doc.text;
-const dirty = () => editing || reviewsDirty() || pair.some(changed);
+const fileChanges = () => editing || reviewsDirty() || pair.some(changed);
+const dirty = () => fileChanges() || glossaryText(glossary) !== savedGlossary;
 function checkpoint() {
+    savedGlossary = glossaryText(glossary);
     savedReviews = new Set(confirmed);
     checkpoints = new Map();
     for (const doc of pair) if (doc) checkpoints.set(doc, doc.text);
@@ -130,6 +138,7 @@ $('save-project').onclick = () =>
             ref,
             previous,
             confirmed,
+            glossary,
             rules,
             preset: preset.value as Preset,
             filter: filter.value,
@@ -154,7 +163,7 @@ projectFile.onchange = async () => {
     try {
         const data = openProject(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
         if (!confirmLoss()) return;
-        ({ pair, ref, previous, confirmed, rules, page } = data);
+        ({ pair, ref, previous, confirmed, glossary, rules, page } = data);
         preset.value = data.preset;
         filter.value = data.filter;
         if (!filter.value) filter.value = 'all';
@@ -172,10 +181,20 @@ projectFile.onchange = async () => {
         reading = panel.inert = false;
     }
 };
+$('glossary').onclick = () =>
+    editGlossary(
+        glossary,
+        (next) => {
+            glossary = next;
+            refresh();
+        },
+        downloadText,
+    );
 $('replace').onclick = () => showReplace(pair, ref, commit);
-const confirmLoss = () => !dirty() || confirm('保存していない変更を破棄しますか？');
+const confirmLoss = (keepTerms = false) =>
+    !(keepTerms ? fileChanges() : dirty()) || confirm('保存していない変更を破棄しますか？');
 const error = (e: unknown) => (e instanceof Error ? e.message : '処理に失敗しました。');
-function refresh(reset = false) {
+function refresh(reset = false, updated = false, next?: string[]) {
     editing = false;
     message.textContent = '';
     if (reset) {
@@ -184,12 +203,24 @@ function refresh(reset = false) {
         query.value = '';
     }
     $('project-note').textContent = '';
-    rows = rowsFor(pair, rules, ref, previous, confirmed);
+    if (!updated) {
+        comparison = compare(pair, rules, ref, previous, confirmed, glossary);
+        rows = comparison.rows;
+    }
+    if (next) {
+        filter.value = 'progress-untranslated';
+        const pending = selectRows(rows, query.value, filter.value).selected;
+        const id = JSON.stringify(next);
+        const idx = pending.findIndex((r) => (updated ? r.path === next : JSON.stringify(r.path) === id));
+        if (idx >= 0) page = Math.floor(idx / limit);
+    }
     files();
     render();
 }
 function reset() {
     if (!confirmLoss()) return;
+    glossary = new Glossary();
+    savedGlossary = glossaryText(glossary);
     example = pair.every((d) => !d);
     pair = example ? sample() : [null, null];
     previous = undefined;
@@ -214,7 +245,7 @@ $('close-previous').onclick = () => {
     refresh();
 };
 $('update-example').onclick = () => {
-    if (!confirmLoss()) return;
+    if (!confirmLoss(true)) return;
     const [old, current, translated] = updateExample();
     previous = old;
     pair = [current, translated];
@@ -259,7 +290,7 @@ async function load(files: File[], side: Side, asPrevious = false) {
         const replaceBoth = example || next.length === 2;
         if (
             replaceBoth
-                ? !confirmLoss()
+                ? !confirmLoss(true)
                 : (changed(pair[side]) || reviewsDirty()) &&
                   !confirm('このファイルの未保存の変更と確認記録を破棄しますか？')
         )
@@ -287,6 +318,9 @@ function files() {
     $<HTMLButtonElement>('load-project').disabled = editing;
     $<HTMLButtonElement>('save-project').disabled = editing || !pair.some(Boolean);
     $<HTMLButtonElement>('replace').disabled = editing || !pair.some(Boolean);
+    const terms = $<HTMLButtonElement>('glossary');
+    terms.disabled = editing;
+    terms.textContent = glossary.entries.length ? '用語集（' + glossary.entries.length + '）' : '用語集';
     $('files').replaceChildren();
     $('names').replaceChildren();
     $('example').hidden = !example;
@@ -376,7 +410,7 @@ function files() {
         control.disabled = editing;
 }
 
-function editor(cell: HTMLElement, row: Row, s: Side) {
+function editor(cell: HTMLElement, row: DisplayRow, s: Side) {
     if (editing || reading) return;
     const doc = pair[s]!;
     const prev = s ? row.right : row.left;
@@ -402,8 +436,8 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
     files();
     drawProgress();
     const position = Array.from(list.children).indexOf(cell.closest('.entry')!);
-    function done() {
-        refresh();
+    function done(updated = true) {
+        refresh(false, updated);
         const entry = Array.from(list.children).find(
             (n) => (n as HTMLElement).dataset.path === JSON.stringify(row.path),
         );
@@ -419,25 +453,24 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
                     ? prev
                     : field.value;
             const next = advance
-                ? nextPending(selectRows(rows, query.value, 'all').selected, row.path, s)
+                ? nextPending(query.value ? selectRows(rows, query.value, 'all').selected : rows, row.path, s)
                 : undefined;
-            history.edit(doc, row.path, typed(raw, type));
+            const value = typed(raw, type);
+            history.edit(doc, row.path, value);
+            const updated = s !== ref && typeof value === 'string' && comparison.updateTarget(row, value);
             if (!advance) {
-                done();
+                done(updated);
                 return;
             }
-            refresh();
+            refresh(false, updated, next);
             if (next) {
-                filter.value = 'progress-untranslated';
-                const pending = selectRows(rows, query.value, filter.value).selected;
-                const idx = pending.findIndex((r) => JSON.stringify(r.path) === JSON.stringify(next));
-                if (idx >= 0) {
-                    page = Math.floor(idx / limit);
-                    render();
-                    const entry = list.children[idx % limit]!;
-                    const button = entry.querySelectorAll<HTMLElement>('.cell')[s];
+                const entry = Array.from(list.children).find(
+                    (e) => (e as HTMLElement).dataset.path === JSON.stringify(next),
+                );
+                const target = entry?.querySelectorAll<HTMLButtonElement>('.cell')[s];
+                if (entry && target) {
                     entry.scrollIntoView({ block: 'center' });
-                    button?.click();
+                    target.click();
                     return;
                 }
             }
@@ -455,7 +488,7 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
         preset.value === 'translation';
     controls.append(button('確定', () => apply(), 'ui-button ui-button-primary'));
     if (continuous) controls.append(button('確定して次へ', () => apply(true)));
-    controls.append(button('キャンセル', done));
+    controls.append(button('キャンセル', () => done()));
     const box = el('div', 'edit');
     box.onkeydown = (e) => {
         if (e.isComposing) return;
@@ -468,11 +501,14 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
         }
     };
     box.append(field, controls, problem);
+    const source = ref ? row.right : row.left;
+    if (continuous && typeof source === 'string' && field instanceof HTMLTextAreaElement)
+        addSuggestions(box, field, comparison.suggestions(row), glossary.matches(source));
     cell.replaceWith(box);
     if (field.disabled) controls.querySelector('button')?.focus();
     else field.focus();
 }
-function cell(row: Row, s: Side) {
+function cell(row: DisplayRow, s: Side) {
     const val = s ? row.right : row.left,
         source = s ? row.left : row.right;
     if (!pair[s]) return el('div', 'cell', '—');
@@ -564,6 +600,17 @@ function render() {
             }
             block.append(detail);
         }
+        if (
+            row.missingTerms?.length &&
+            (filter.value === 'glossary' || row.findings.some((d) => d.rule === 'glossary'))
+        )
+            block.append(
+                el(
+                    'div',
+                    'kt-terms',
+                    '推奨訳　' + row.missingTerms.map((t) => t.source + ' → ' + t.target).join('、'),
+                ),
+            );
         list.append(block);
     }
     if (!selected.length)

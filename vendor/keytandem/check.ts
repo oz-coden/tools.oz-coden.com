@@ -1,4 +1,4 @@
-import { tokens } from './placeholders.js'
+import { comparePlaceholders } from './placeholders.js'
 import { equal, kind, type Mapping, type Value } from './model.js'
 
 export const presets = {
@@ -78,7 +78,7 @@ function evaluate(
 ) {
   const a = row[reference],
     b = row[reference === 'left' ? 'right' : 'left']
-  function report(rule: Rule) {
+  function report(rule: Rule): undefined {
     matches?.push(rule)
     const level = rules[rule]
     if (level !== 'off') findings.push({ path: row.path, rule, level })
@@ -91,12 +91,14 @@ function evaluate(
   if (b === '') return report('empty')
   if (a === b) report('identical')
   if (!matches && rules.placeholders === 'off') return
-  const x = tokens(a),
-    y = tokens(b)
-  if (x === null || y === null) {
+  const diff = comparePlaceholders(a, b)
+  if (diff === null) {
     if (rules.placeholders !== 'off')
       findings.push({ path: row.path, rule: 'unchecked', level: 'info' })
-  } else if (x !== y) report('placeholders')
+  } else if (diff) {
+    report('placeholders')
+    return diff
+  }
 }
 
 /** Report matching conditions even when their diagnostic severity is off. */
@@ -107,8 +109,8 @@ export function inspectRow(
 ) {
   const matches: Rule[] = []
   const findings: Diagnostic[] = []
-  evaluate(row, rules, reference, findings, matches)
-  return { matches, findings }
+  const placeholders = evaluate(row, rules, reference, findings, matches)
+  return { matches, findings, placeholders }
 }
 
 export function check(

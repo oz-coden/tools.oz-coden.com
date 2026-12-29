@@ -11,7 +11,7 @@ const bundle = buildSync({
     platform: 'browser',
     globalName: 'editor',
 }).outputFiles[0].text;
-const { Doc, History, rowsFor, presets } = runInNewContext(bundle + ';editor', {
+const { Doc, History, rowsFor, presets, selectRows } = runInNewContext(bundle + ';editor', {
     TextEncoder,
     TextDecoder,
     URL,
@@ -65,4 +65,15 @@ test('disabled checks remain filterable, and a single document has no translatio
     assert.equal(row.name, '日本語["a.b"]');
     assert.equal(row.findings.length, 0);
     assert.equal(row.filters[0], 'missing');
+});
+
+test('search matches both columns, while severity counts respect search and ignore the active filter', () => {
+    const en = new Doc('en.json', '{"a":"Hello %s","b":"Hello","extra":"Only"}');
+    const ja = new Doc('ja.json', '{"a":"こんにちは","b":"Hello"}');
+    const rows = rowsFor([en, ja], presets.translation, 0);
+    assert.equal(selectRows(rows, 'HELLO', 'identical').selected[0].name, 'b');
+    assert.equal(selectRows(rows, 'こんにちは', 'warn').selected[0].placeholders.missing[0], '%1$s');
+    assert.equal(selectRows(rows, 'hello', 'error').counts.warn, 1);
+    assert.equal(selectRows(rows, 'hello', 'error').counts.error, 0);
+    assert.equal(selectRows(rows, '', 'error').selected[0].name, 'extra');
 });

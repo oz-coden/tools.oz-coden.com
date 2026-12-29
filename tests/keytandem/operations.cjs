@@ -24,7 +24,8 @@ const file = (name, object) => ({
         const button = (name) => p.getByRole('button', { name, exact: true });
         const load = async (...files) => {
             await p.locator('input[type=file]').first().setInputFiles(files);
-            await p.locator('.filename').filter({ hasText: files[0].name }).waitFor();
+            for (const [i, file] of files.entries())
+                await p.locator('.filename').nth(i).filter({ hasText: file.name }).waitFor();
         };
         const download = async (name) => {
             const [d] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
@@ -38,7 +39,9 @@ const file = (name, object) => ({
         await load(file('en.json', en), file('ja.json', ja));
         await p.selectOption('#filter', 'placeholders');
         assert.deepEqual(await keys(), ['b']);
+        assert.equal(await p.innerText('.argument-diff'), '不足 %1$s');
         await p.click('#sync');
+        assert.match(await p.innerText('#op-body'), /左 · en.json → 右 · ja.json/);
         assert.equal(await p.innerText('.op-list'), 'nest.start\nnest.stop\n["a.b"]');
         await apply();
         await p.selectOption('#filter', 'empty');
@@ -91,7 +94,11 @@ const file = (name, object) => ({
         assert.equal(await button('nested.label 右 編集').innerText(), '値');
         await p.click('#redo');
         await button('右の保存・変換').click();
-        assert.deepEqual(await download('ja.json'), synced);
+        const saved = await download('ja.json');
+        assert.deepEqual(saved, synced);
+        await load(file('source.json', en), file('saved.json', saved));
+        assert.ok(await p.isDisabled('#sync'));
+        assert.equal(await button('nest.start 右 編集').innerText(), 'Start');
         await load(file('left.json', { item: 'Title' }), file('right.json', { item: { title: '表題' } }));
         await button('item のキー操作').click();
         await p.selectOption('#op-type', 'delete');
@@ -115,6 +122,17 @@ const file = (name, object) => ({
         await button('右の保存・変換').click();
         assert.equal((await download('translated.json')).nest.start, '開始');
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await load(file('labels.json', {}), file('labels.json', { first: 'One', second: 'Two' }));
+        await button('基準にする').click();
+        await p.click('#sync');
+        assert.match(await p.innerText('#op-body'), /右 · labels.json → 左 · labels.json/);
+        await p.click('#op-cancel');
+        await p.selectOption('#filter', 'missing');
+        await button('first 左 追加').click();
+        await p.fill('.edit textarea', '一');
+        await p.keyboard.press('Control+Enter');
+        assert.deepEqual(await keys(), ['second']);
+        assert.ok(await button('second 左 追加').evaluate((b) => document.activeElement === b));
         assert.deepEqual(errors, []);
         console.log('PASS KeyTandem placeholders, sync, templates, path actions and undo');
     } finally {

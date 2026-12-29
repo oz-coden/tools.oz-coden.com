@@ -16,6 +16,9 @@
 .kt h2.tool-title {
     margin: 0;
 }
+.comparison-title a {
+    display: none;
+}
 #example,
 .label {
     font-size: var(--ui-compact);
@@ -97,7 +100,7 @@
     min-width: 0;
 }
 #summary {
-    margin: 12px 0;
+    margin: 8px 0;
     font-size: var(--ui-caption);
     color: var(--sub);
 }
@@ -105,7 +108,24 @@
     margin-right: auto;
     color: var(--fg);
 }
+#severity button {
+    min-height: 44px;
+    padding-inline: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-weight: 600;
+}
+#severity button:hover,
+#severity button[aria-pressed='true'] {
+    border-color: currentColor;
+}
+#severity button[aria-pressed='true'] {
+    box-shadow: inset 0 -3px currentColor;
+}
 #names {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     border-block: 1px solid var(--rule);
     background: var(--quiet);
     padding: 0 12px;
@@ -115,12 +135,39 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    overflow-wrap: anywhere;
+    gap: 6px;
+    min-width: 0;
     font-size: var(--ui-caption);
     font-weight: 650;
-    padding-block: 6px;
-    min-height: 52px;
+    min-height: 48px;
+}
+#names b {
+    font: 600 var(--ui-caption)/1.6 var(--ui-mono);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+#names small {
+    padding: 3px 8px;
+    font-size: var(--ui-compact);
+    border-radius: 5px;
+    color: var(--blue);
+    background: var(--c-bg-card);
+}
+#names :is(small, button) {
+    flex-shrink: 0;
+}
+.kt :is(.entry, .cell, .edit textarea, .edit select, .key-menu) {
+    scroll-margin-top: 90px;
+}
+.argument-diff {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding-top: 6px;
+    font: 500 var(--ui-caption)/1.6 var(--ui-mono);
+    overflow-wrap: anywhere;
+    color: var(--orange);
 }
 #names button {
     color: var(--blue);
@@ -138,7 +185,7 @@
     cursor: default;
 }
 .entry {
-    padding: 15px 0 16px;
+    padding: 11px 0 12px;
     border-bottom: 1px solid var(--rule);
 }
 .entry .line {
@@ -179,7 +226,14 @@
 button.cell {
     cursor: pointer;
 }
-button.cell:hover {
+button.cell:hover:not(:disabled) {
+    border-color: var(--blue);
+}
+.kt button.cell:disabled {
+    cursor: default;
+    opacity: 1;
+}
+.edit:focus-within textarea {
     border-color: var(--blue);
 }
 .cell.missing {
@@ -249,27 +303,64 @@ button.cell:hover {
     color: var(--green);
 }
 @media (max-width: 660px) {
+    .comparison-title {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .comparison-title a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: var(--ui-caption);
+    }
+    #hint {
+        display: none;
+    }
     #files {
         grid-template-columns: 1fr;
+        margin-block: 10px;
+        gap: 6px;
     }
     .slot {
-        padding: 9px;
+        padding: 7px;
+        gap: 6px;
     }
     .slot .filename {
-        flex-basis: 100%;
+        min-width: 0;
+        font-size: var(--ui-caption);
+    }
+    .slot .ui-button,
+    .operations .ui-button,
+    #history .ui-button {
+        min-width: 44px;
+        padding-inline: 8px;
+        font-size: var(--ui-compact);
     }
     .controls select {
         flex: 1;
         min-width: 105px;
     }
     #history {
-        width: 100%;
+        flex: 1;
+    }
+    #history .ui-button {
+        flex: 1;
+    }
+    .controls {
+        gap: 6px;
+        padding-top: 10px;
     }
     #query-key {
         flex-basis: 100%;
     }
-    #summary strong {
-        width: 100%;
+    #severity {
+        flex: 1;
+        gap: 5px;
+    }
+    #severity button {
+        flex: 1;
+        white-space: nowrap;
+        padding-inline: 5px;
     }
     .kt .cell {
         padding: 8px;
@@ -279,11 +370,25 @@ button.cell:hover {
         padding: 0 6px;
     }
     #names span {
-        display: block;
-        min-width: 0;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 0;
+        padding-top: 6px;
     }
-    #names button {
-        display: block;
+    #names b {
+        max-width: 100%;
+    }
+    #names small {
+        margin-block: 9px;
+    }
+    .kt .top {
+        gap: 4px;
+    }
+    .top .ui-button {
+        min-width: 44px;
+        padding-inline: 8px;
+        font-size: var(--ui-compact);
     }
     .edit .ui-button {
         width: 100%;
@@ -350,7 +455,12 @@ button.cell:hover {
     border-color: #ac2b2e;
 }
 @media (max-width: 600px) {
+    .operations {
+        gap: 6px;
+        margin-bottom: 10px;
+    }
     .operations .ui-button {
+        padding-inline: 6px;
         flex: 1 1 auto;
     }
 }

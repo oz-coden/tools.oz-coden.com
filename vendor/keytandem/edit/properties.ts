@@ -1,6 +1,6 @@
 import { Properties, PropertiesNodeType } from 'properties-file/parser'
 import type { Scalar } from '../model.js'
-import { addLine, splice } from './text.js'
+import { addLine, eol, splice } from './text.js'
 
 import { escapeProperty } from '../encode.js'
 
@@ -20,5 +20,15 @@ export function properties(text: string, path: readonly string[], value: Scalar)
       throw new Error('Cannot edit a continued Properties key')
     return splice(text, start + prefix.length, end, (separator ? '' : '=') + escapeProperty(value))
   }
-  return addLine(text, text.length, escapeProperty(key, true) + '=' + escapeProperty(value))
+  const block = escapeProperty(key, true) + '=' + escapeProperty(value)
+  return addLine(text, text.length, propertyBlock(text, block))
+}
+
+// The parser accepts a dangling continuation at EOF. Close it before appending a new entry.
+export function propertyBlock(text: string, block: string) {
+  const line = text.replace(/(?:\r\n?|\n)$/, '')
+  let j = line.length
+  while (j > 0 && line[j - 1] === '\\') j--
+  const extra = (line.length - j) % 2 ? eol(text) : ''
+  return extra + block
 }

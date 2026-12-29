@@ -4,6 +4,7 @@ import {
     History,
     sides,
     rowsFor,
+    selectRows,
     allRules,
     labels,
     levels,
@@ -63,6 +64,19 @@ let page = 0,
     editing = false,
     reading = false;
 const limit = 60;
+const severityButtons = (['error', 'warn', 'info'] as const).map((level) => {
+    const control = button(
+        '',
+        () => {
+            filter.value = filter.value === level ? 'all' : level;
+            page = 0;
+            render();
+        },
+        'label ' + level,
+    );
+    $('severity').append(control);
+    return { level, control };
+});
 let rows = rowsFor(pair, rules, ref);
 
 const dirty = () => editing || pair.some((d) => d?.dirty);
@@ -184,18 +198,24 @@ function files() {
         download.disabled = !doc || editing;
         slot.append(name, picker, open, download);
         $('files').append(slot);
-        const title = el('span', '', doc?.name ?? '未選択');
-        const base = button(
-            ref === s ? '基準' : '基準にする',
-            () => {
-                ref = s;
-                page = 0;
-                refresh();
-            },
-            '',
-        );
-        base.disabled = ref === s || !doc || editing;
-        if (doc) title.append(base);
+        const title = el('span');
+        const filename = el('b', '', doc?.name ?? '未選択');
+        filename.title = filename.textContent!;
+        title.append(filename);
+        if (doc && ref === s) title.append(el('small', '', '基準'));
+        else if (doc) {
+            const base = button(
+                '基準にする',
+                () => {
+                    ref = s;
+                    page = 0;
+                    refresh();
+                },
+                '',
+            );
+            base.disabled = editing;
+            title.append(base);
+        }
         $('names').append(title);
     }
     const missing = missingKeys();
@@ -203,7 +223,9 @@ function files() {
     $<HTMLButtonElement>('sync').disabled = editing || !missing.length;
     $<HTMLButtonElement>('template').disabled = editing || !pair[ref];
     $<HTMLButtonElement>('add-key').disabled = editing || !pair.some(Boolean);
-    for (const menu of list.querySelectorAll<HTMLButtonElement>('.key-menu')) menu.disabled = editing;
+    if (editing) for (const b of list.querySelectorAll('button')) b.disabled = true;
+    for (const { control } of severityButtons) control.disabled = editing;
+    if (editing) for (const b of $('pages').querySelectorAll('button')) b.disabled = true;
     $<HTMLButtonElement>('undo').disabled = editing || !history.canUndo;
     $<HTMLButtonElement>('redo').disabled = editing || !history.canRedo;
     for (const control of [query, filter, preset, $<HTMLButtonElement>('settings')])
@@ -230,13 +252,16 @@ function editor(cell: HTMLElement, row: Row, s: Side) {
     problem.setAttribute('role', 'alert');
     editing = true;
     files();
+    const position = Array.from(list.children).indexOf(cell.closest('.entry')!);
     function done() {
         refresh();
         const entry = Array.from(list.children).find(
             (n) => (n as HTMLElement).dataset.path === JSON.stringify(row.path),
         );
-        const focus = entry?.querySelectorAll<HTMLElement>('.cell')[s] ?? query;
-        focus.focus({ preventScroll: true });
+        const next = entry ?? list.children[Math.min(position, list.children.length - 1)];
+        const focus = next?.querySelectorAll<HTMLElement>('.cell')[s];
+        if (focus instanceof HTMLButtonElement) focus.focus();
+        else filter.focus();
     }
     function apply() {
         try {
@@ -293,22 +318,16 @@ function cell(row: Row, s: Side) {
 }
 function render() {
     list.replaceChildren();
-    const term = query.value.toLowerCase();
-    const selected = rows.filter(
-        (r) =>
-            r.name.toLowerCase().includes(term) &&
-            (filter.value === 'all' ||
-                (filter.value === 'issues'
-                    ? r.findings.some((d) => d.level !== 'info')
-                    : r.filters.includes(filter.value as Rule))),
-    );
+    const { selected, counts } = selectRows(rows, query.value, filter.value);
     const total = Math.max(1, Math.ceil(selected.length / limit));
     page = Math.min(page, total - 1);
-    const summary = $('summary');
-    summary.replaceChildren(el('strong', '', selected.length + ' / ' + rows.length + ' キー'));
-    for (const level of ['error', 'warn', 'info'] as const) {
-        const count = rows.reduce((n, r) => n + r.findings.filter((d) => d.level === level).length, 0);
-        summary.append(el('span', 'label ' + level, levelNames[level] + ' ' + count));
+    $('result-count').textContent = selected.length + ' / ' + rows.length + ' キー';
+    for (const { level, control } of severityButtons) {
+        const active = filter.value === level;
+        control.textContent = levelNames[level] + ' ' + counts[level];
+        control.setAttribute('aria-pressed', String(active));
+        control.title = active ? '絞り込みを解除' : levelNames[level] + 'のみ表示';
+        control.disabled = editing;
     }
     for (const row of selected.slice(page * limit, (page + 1) * limit)) {
         const block = el('div', 'entry'),
@@ -326,6 +345,18 @@ function render() {
         head.append(menu);
         values.append(cell(row, 0), cell(row, 1));
         block.append(head, values);
+        if (
+            row.placeholders &&
+            (filter.value === 'placeholders' || row.findings.some((d) => d.rule === 'placeholders'))
+        ) {
+            const detail = el('div', 'argument-diff');
+            for (const key of ['missing', 'extra'] as const) {
+                const items = row.placeholders[key];
+                if (items.length)
+                    detail.append(el('span', '', (key === 'missing' ? '不足 ' : '余分 ') + items.join('、')));
+            }
+            block.append(detail);
+        }
         list.append(block);
     }
     if (!selected.length)
@@ -449,7 +480,7 @@ function commit(doc: Doc, after: string) {
     refresh();
 }
 $('add-key').onclick = () => showAdd(pair, ref, commit);
-$('sync').onclick = () => showSync(pair[ref]!, pair[ref === 0 ? 1 : 0]!, missingKeys(), commit);
+$('sync').onclick = () => showSync(pair, ref, missingKeys(), commit);
 $('template').onclick = () => {
     const target = ref === 0 ? 1 : 0;
     showTemplate(pair[ref]!, !pair[target], (doc, open) => {

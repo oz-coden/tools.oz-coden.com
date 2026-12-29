@@ -71,11 +71,13 @@ function fillMode() {
     note('数値・真偽値・null はそのまま残します。');
     return () => select.value as Fill;
 }
-export function showSync(ref: Doc, doc: Doc, missing: string[], commit: Commit) {
+export function showSync(pair: Pair, side: Side, missing: string[], commit: Commit) {
+    const ref = pair[side]!;
+    const doc = pair[side ? 0 : 1]!;
     begin('欠落を一括追加', missing.length + ' 件を追加', () => {
         commit(doc, doc.fillFrom(ref, mode()));
     });
-    note(ref.name + ' → ' + doc.name);
+    note((side ? '右 · ' : '左 · ') + ref.name + (side ? ' → 左 · ' : ' → 右 · ') + doc.name);
     note('絞り込みにかかわらず、以下のキーを追加します。既存の値は変更しません。');
     const list = document.createElement('pre');
     list.className = 'op-list';

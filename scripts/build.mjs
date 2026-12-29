@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { keyTandemNotices } from './keytandem-notices.mjs';
 import { copyPublic } from './public-files.mjs';
 import { buildEditors } from './monaco/build.mjs';
 import { toolIcons } from './tool-icons.mjs';
@@ -69,11 +70,20 @@ await writeFile(join(output,'404.html'),catalogPage({...page,missing:true}));
 await cp(join(root,'catalog.js'),join(output,'catalog.js'));
 await copySharedUI();
 await buildEditors(root, output);
-await build({
+const keyTandem = await build({
+    absWorkingDir: root, metafile: true,
     entryPoints: {script: join(root, 'tools/keytandem/app.ts'), 'replace-worker': join(root, 'tools/keytandem/replace-worker.ts')},
     outdir: join(output, 'keytandem'),
     bundle: true, platform: 'browser', target: 'es2022', minify: true
 });
+const notices = await keyTandemNotices(root, keyTandem.metafile);
+const noticePath = 'keytandem/NOTICE.txt';
+if (process.argv.includes('--update-keytandem-notices')) {
+    await writeFile(join(root, 'tools', noticePath), notices);
+    await writeFile(join(output, noticePath), notices);
+} else if ((await readFile(join(output, noticePath), 'utf8')).replace(/\r\n/g, '\n') !== notices) {
+    throw Error('Run npm run build -- --update-keytandem-notices and review the license changes');
+}
 for (const file of ['notice.css', 'workspace.css', 'editor.css', 'editor.js']) {
     await cp(join(root, 'scripts', file), join(output, 'vendor/ui', file));
 }
@@ -85,7 +95,7 @@ async function versionAssets(directory) {
         if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
         let html = await readFile(file, 'utf8');
         if (!html.includes('rel="icon"')) html=html.replace('</head>',iconLink+'\n</head>');
-        const references = [...html.matchAll(/\b(?:src|href)\s*=\s*(["'])([A-Za-z0-9_.\/-]+\.(?:css|js))\1/g)];
+        const references = [...html.matchAll(/\b(?:src|href|data-worker)\s*=\s*(["'])([A-Za-z0-9_.\/-]+\.(?:css|js))\1/g)];
         for (const match of references) {
             const asset = match[2];
             

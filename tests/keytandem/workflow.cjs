@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { readFile } = require('node:fs/promises');
 const { chromium } = require('playwright');
 const { siteServer } = require('../site-server.cjs');
@@ -106,7 +107,10 @@ const file = (name, object) => ({
         assert.ok(await p.isDisabled('#op-apply'));
         await p.fill('#op-find', 'foo(\\d)');
         await p.fill('#op-replacement', '用語$1');
-        await p.click('#op-preview');
+        const [worker] = await Promise.all([p.waitForEvent('worker'), p.click('#op-preview')]);
+        const script = await readFile(require.resolve('../../_site/keytandem/replace-worker.js'));
+        const hash = createHash('sha256').update(script).digest('hex').slice(0, 12);
+        assert.equal(worker.url(), new URL('replace-worker.js?v=' + hash, p.url()).href);
         await p.locator('.replacement-list ins').first().waitFor();
         assert.equal(await p.locator('.replacement-list ins').count(), 3);
         await p.fill('#op-replacement', '訳$1');

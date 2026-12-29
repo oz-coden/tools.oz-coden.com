@@ -338,7 +338,7 @@ export function showReplace(pair: Pair, ref: Side, commit: Commit) {
             issue.textContent = error;
         }
         try {
-            const job = new Worker('replace-worker.js' + workerVersion);
+            const job = new Worker(workerUrl);
             worker = job;
             timeout = window.setTimeout(
                 () => fail('時間がかかりすぎたため中断しました。検索条件を絞ってください。'),
@@ -401,4 +401,4 @@ export function showReplace(pair: Pair, ref: Side, commit: Commit) {
     dialog.showModal();
     find.focus();
 }
-const workerVersion = new URL((document.currentScript as HTMLScriptElement).src).search;
+const workerUrl = (document.currentScript as HTMLScriptElement).dataset.worker ?? 'replace-worker.js';

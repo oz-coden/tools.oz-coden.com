@@ -22,10 +22,7 @@
     "typescript": "6.0.3"
   },
   "dependencies": {
-    "jsonc-parser": "3.3.1",
-    "monaco-editor": "0.45.0",
-    "properties-file": "5.0.8",
-    "toml-eslint-parser": "1.0.3",
-    "yaml": "2.9.1"
+    "@keytandem/core": "0.1.0",
+    "monaco-editor": "0.45.0"
   }
 }

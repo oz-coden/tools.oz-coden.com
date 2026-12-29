@@ -30,6 +30,14 @@ const fixture = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.
             return readFile(await file.path(), 'utf8');
         };
         await page.goto('http://127.0.0.1:' + server.address().port + '/keytandem/');
+        const guide = page.locator('details.guide');
+        await guide.locator('summary').click();
+        for (const name of ['core', 'cli']) {
+            const link = guide.getByRole('link', { name: name === 'core' ? 'Core（npm）' : 'CLI（npm）', exact: true });
+            assert.ok(await link.isVisible());
+            assert.equal(await link.getAttribute('href'), 'https://www.npmjs.com/package/@keytandem/' + name);
+        }
+        await guide.locator('summary').click();
         page.on('request', (r) => {
             if (/^https?:/.test(r.url())) requests.push(r.url());
         });

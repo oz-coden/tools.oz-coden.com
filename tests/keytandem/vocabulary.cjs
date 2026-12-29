@@ -23,7 +23,7 @@ const file = (name, object) => ({
         await p.goto('http://127.0.0.1:' + server.address().port + '/keytandem/');
         const button = (name) => p.getByRole('button', { name, exact: true });
         const load = async (...files) => {
-            await p.locator('input[type=file]').first().setInputFiles(files);
+            await p.locator('#files input[type=file]').first().setInputFiles(files);
             for (const [i, file] of files.entries())
                 await p.locator('.filename').nth(i).filter({ hasText: file.name }).waitFor();
         };

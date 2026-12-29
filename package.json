@@ -6,7 +6,8 @@
     "test:sources": "node scripts/check-sources.mjs",
     "build": "node scripts/build.mjs",
     "sync:catalog": "node scripts/catalog-readme.mjs",
-    "check": "node scripts/catalog-readme.mjs --check && npm run build && npm run test:sources && npm test",
+    "typecheck:keytandem": "tsc -p tsconfig.keytandem.json",
+    "check": "npm run typecheck:keytandem && node scripts/catalog-readme.mjs --check && npm run build && npm run test:sources && npm test",
     "sync:ui": "node sync-ui.mjs",
     "vendor": "node scripts/vendor.mjs"
   },
@@ -17,7 +18,8 @@
     "jsqr": "1.4.0",
     "marked": "18.1.1",
     "playwright": "1.56.1",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "typescript": "6.0.3"
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",

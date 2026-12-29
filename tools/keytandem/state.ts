@@ -1,22 +1,36 @@
 import {
     parse,
     align,
-    check,
+    inspectRow,
     setValue,
-    presets as defaults,
-    levels,
     checkedScalar,
-} from '../../vendor/keytandem.mjs';
+    formatForName,
+    formatPath,
+    convert,
+    equal,
+    extensions,
+    type Format,
+    type Value,
+    type Scalar,
+    type Rules,
+    type Level,
+    type Rule,
+    type Mapping,
+} from '../../vendor/keytandem/index';
 
-export const extensions = ['json', 'yaml', 'toml', 'properties'] as const;
-export type Format = (typeof extensions)[number];
+export {
+    formats,
+    levels,
+    presets,
+    formatPath as pathText,
+    type Format,
+    type Row,
+    type Level,
+    type Rule,
+    type Preset,
+} from '../../vendor/keytandem/index';
 export type Side = 0 | 1;
-export type Scalar = string | number | boolean | null;
-export type Value = Scalar | Map<string, Value> | Value[];
-export type Rule = keyof typeof labels;
-export type Level = 'off' | 'info' | 'warn' | 'error';
-export type Row = { path: string[]; left?: Value; right?: Value };
-export type Finding = { path: string[]; rule: Rule | 'unchecked'; level: Level };
+export const accept = extensions.map((ext) => '.' + ext).join(',');
 export type Pair = [Doc | null, Doc | null];
 export const sides: Side[] = [0, 1];
 export const labels = {
@@ -27,21 +41,12 @@ export const labels = {
     empty: '空文字',
     identical: '原文と同じ',
     placeholders: '変数の不一致',
-};
-export const levelNames = { off: 'オフ', info: '情報', warn: '警告', error: 'エラー' };
+} satisfies Record<Rule, string>;
+export const levelNames = { off: 'オフ', info: '情報', warn: '警告', error: 'エラー' } satisfies Record<
+    Level,
+    string
+>;
 export const allRules = Object.keys(labels) as Rule[];
-export { levels, align };
-export const presets = defaults as Record<string, Record<Rule, Level>>;
-const filters = Object.fromEntries(allRules.map((k) => [k, 'info'])) as Record<Rule, Level>;
-
-export function pathText(path: string[]) {
-    return path
-        .map((p, i) =>
-            /^[\p{L}_][\p{L}\p{N}_-]*$/u.test(p) ? (i ? '.' : '') + p : '[' + JSON.stringify(p) + ']',
-        )
-        .join('');
-}
-
 export function printable(v: Value | undefined): string {
     if (v === undefined) return '未登録';
     if (Object.is(v, -0)) return '-0';
@@ -67,15 +72,14 @@ export class Doc {
     readonly format: Format;
     readonly initial: string;
     saved: string;
-    data: Map<string, Value>;
+    data: Mapping;
     constructor(
         readonly name: string,
         public text: string,
     ) {
-        const ext = name.split('.').pop()?.toLowerCase();
-        this.format = (ext === 'yml' ? 'yaml' : ext) as Format;
-        if (!extensions.includes(this.format))
-            throw Error('拡張子は .json / .yml / .yaml / .toml / .properties に対応しています。');
+        const format = formatForName(name);
+        if (!format) throw Error('対応する拡張子は ' + accept.split(',').join(' / ') + ' です。');
+        this.format = format;
         this.data = parse(text, this.format);
         this.saved = this.initial = text;
     }
@@ -84,27 +88,48 @@ export class Doc {
         this.text = next;
         this.data = data;
     }
+    changes() {
+        return align(parse(this.initial, this.format), this.data).filter(
+            (row) => row.left === undefined || row.right === undefined || !equal(row.left, row.right),
+        );
+    }
+    output(format: Format) {
+        if (format === this.format) return { name: this.name, content: this.text };
+        return {
+            name: this.name.slice(0, this.name.lastIndexOf('.') + 1) + format,
+            content: convert(this.text, this.format, format),
+        };
+    }
     get dirty() {
         return this.saved !== this.text;
     }
 }
 
-export function rowsFor(pair: Pair, rules: Record<Rule, Level>, ref: Side) {
-    const rows: Row[] = align(pair[0]?.data ?? new Map(), pair[1]?.data ?? new Map());
-    const direction = ref === 0 ? 'left' : 'right';
+export function rowsFor(pair: Pair, rules: Rules, ref: Side) {
+    const rows = align(pair[0]?.data ?? new Map(), pair[1]?.data ?? new Map());
     const paired = pair.every(Boolean);
-    return rows.map((row) => ({
-        ...row,
-        name: pathText(row.path),
-        findings: (paired ? check([row], rules, direction) : []) as Finding[],
-        filters: paired ? check([row], filters, direction).map((d) => d.rule) : [],
-    }));
+    return rows.map((row) => {
+        const { matches, findings } = paired
+            ? inspectRow(row, rules, ref === 0 ? 'left' : 'right')
+            : { matches: [], findings: [] };
+        return { ...row, name: formatPath(row.path), findings, filters: matches };
+    });
 }
 
 type Step = { doc: Doc; before: string; after: string };
 export class History {
-    past: Step[] = [];
-    future: Step[] = [];
+    private past: Step[] = [];
+    private future: Step[] = [];
+    get canUndo() {
+        return this.past.length > 0;
+    }
+    get canRedo() {
+        return this.future.length > 0;
+    }
+    retain(open: Pair) {
+        this.past = this.past.filter((step) => open.includes(step.doc));
+        this.future = this.future.filter((step) => open.includes(step.doc));
+    }
     edit(doc: Doc, path: string[], value: Scalar) {
         const before = doc.text;
         const after = setValue(before, doc.format, path, value);

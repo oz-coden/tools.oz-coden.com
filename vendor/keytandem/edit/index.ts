@@ -18,24 +18,26 @@ export function addKey(source: string, format: Format, path: readonly string[], 
   return writeScalar(source, format, path, value, true)
 }
 
-function writeScalar(
+export function writeScalar(
   source: string,
   format: Format,
   path: readonly string[],
   value: Scalar,
   createOnly: boolean,
+  current?: Mapping,
+  verify: (text: string, format: Format) => Mapping = parse,
 ): string {
-  if (!Array.isArray(path) || !path.length || path.some((k) => typeof k !== 'string'))
-    throw new Error('Expected a non-empty path of string keys')
-  scalar(value)
-  path.forEach(validateUnicode)
-  const expected = parse(source, format)
+  validateEdit(path, value)
+  // Copy only ancestors of the edited value. Do not mutate a live session on a failed edit.
+  const expected = current ? new Map(current) : parse(source, format)
   let parent: Mapping = expected
   for (const key of path.slice(0, -1)) {
+    const parentMap: Mapping = parent
     if (!parent.has(key)) parent.set(key, new Map())
     const next = parent.get(key)
     if (!(next instanceof Map)) throw new Error('Cannot add a key under a scalar or array')
-    parent = next
+    parent = current ? new Map(next) : next
+    if (current) parentMap.set(key, parent)
   }
   const key = path.at(-1)!
   const before = parent.get(key)
@@ -47,6 +49,13 @@ function writeScalar(
   parent.set(key, value)
   const bom = source.startsWith('\uFEFF') ? '\uFEFF' : ''
   const output = bom + writers[format](source.slice(bom.length), path, value)
-  if (!equal(expected, parse(output, format))) throw new Error('Edit failed verification')
+  if (!equal(expected, verify(output, format))) throw new Error('Edit failed verification')
   return output
+}
+
+export function validateEdit(path: readonly string[], value: Scalar) {
+  if (!Array.isArray(path) || !path.length || path.some((k) => typeof k !== 'string'))
+    throw new Error('Expected a non-empty path of string keys')
+  scalar(value)
+  path.forEach(validateUnicode)
 }

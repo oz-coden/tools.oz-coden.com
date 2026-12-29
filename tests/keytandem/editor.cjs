@@ -23,7 +23,7 @@ const fixture = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.
         page.on('pageerror', (e) => errors.push(e.message));
         const button = (name) => page.getByRole('button', { name, exact: true });
         const keys = () => page.locator('#rows code').allTextContents();
-        const load = async (...files) => page.locator('input[type=file]').first().setInputFiles(files);
+        const load = async (...files) => page.locator('#files input[type=file]').first().setInputFiles(files);
         const download = async (name) => {
             const [file] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
             assert.equal(file.suggestedFilename(), name);
@@ -130,7 +130,7 @@ const fixture = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.
         assert.equal(await download('single.properties'), '# original\r\na.b=変更\r\n');
         // Opening a second file must not erase edits or history for the first.
         const rightFile = (name, text) =>
-            page.locator('input[type=file]').last().setInputFiles(fixture(name, text));
+            page.locator('#files input[type=file]').last().setInputFiles(fixture(name, text));
         await rightFile('other.json', '{"a.b":"Hello"}');
         await page.locator('.filename').filter({ hasText: 'other.json' }).waitFor();
         assert.ok(await page.isEnabled('#undo'), 'left file retains its undo stack');

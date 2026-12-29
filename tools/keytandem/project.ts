@@ -1,5 +1,6 @@
 import {
     Doc,
+    Glossary,
     presets,
     levels,
     allRules,
@@ -16,6 +17,7 @@ interface Workspace {
     previous?: Doc;
     ref: Side;
     confirmed: Set<string>;
+    glossary: Glossary;
     rules: Record<Rule, Level>;
     preset: Preset;
     filter: string;
@@ -35,6 +37,7 @@ export function saveProject(state: Workspace) {
         .map((r) => r.reviewKey);
     return JSON.stringify({
         ...state,
+        glossary: state.glossary.entries.map((t) => [t.source, t.target]),
         kind: 'KeyTandem',
         version: 1,
         pair: pair.map(snapshot),
@@ -90,9 +93,22 @@ export function openProject(text: string): Workspace {
     const preset: Preset = data.preset;
     const rules: Record<Rule, Level> = { ...presets[preset] };
     for (const rule of allRules) {
+        if ((rule === 'glossary' || rule === 'inconsistent') && !(rule in data.rules)) continue;
         if (!levels.includes(data.rules[rule])) return invalid();
         rules[rule] = data.rules[rule];
     }
+    const entries = data.glossary === undefined ? [] : data.glossary;
+    if (
+        !Array.isArray(entries) ||
+        !entries.every(
+            (pair: unknown) =>
+                Array.isArray(pair) &&
+                pair.length === 2 &&
+                pair.every((v) => typeof v === 'string' && !v.includes('\r')),
+        )
+    )
+        return invalid();
+    const glossary = new Glossary(entries);
     const confirmed = new Set<string>(data.confirmed);
     const active = rowsFor(pair, rules, data.ref, previous, confirmed)
         .filter((row) => row.confirmed)
@@ -100,6 +116,7 @@ export function openProject(text: string): Workspace {
     return {
         pair,
         previous,
+        glossary,
         confirmed: new Set(active),
         ref: data.ref,
         rules,

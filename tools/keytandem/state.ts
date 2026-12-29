@@ -8,7 +8,9 @@ import {
     carryTranslation,
     type SourceUpdate,
     type Row,
-    setValue,
+    openDocument,
+    TranslationMemory,
+    Glossary,
     addKey,
     renameKey,
     deleteKey,
@@ -31,6 +33,9 @@ import {
 } from '../../vendor/keytandem/index';
 
 export {
+    Glossary,
+    type Suggestion,
+    type Term,
     type SourceUpdate,
     translationProgress,
     formats,
@@ -59,6 +64,8 @@ export const labels = {
     numbers: '数値の不一致',
     formatCodes: '装飾コードの不一致',
     lineBreaks: '改行数の不一致',
+    glossary: '用語の不一致',
+    inconsistent: '表記揺れ',
 } satisfies Record<Rule, string>;
 export const levelNames = { off: 'オフ', info: '情報', warn: '警告', error: 'エラー' } satisfies Record<
     Level,
@@ -90,15 +97,24 @@ export class Doc {
     readonly format: Format;
     readonly initial: string;
     saved: string | undefined;
-    data: Mapping;
+    private session: ReturnType<typeof openDocument>;
+    get data(): Mapping {
+        return this.session.data;
+    }
+    get text() {
+        return this.session.text;
+    }
+    edit(path: string[], value: Scalar) {
+        this.session.set(path, value);
+    }
     constructor(
         readonly name: string,
-        public text: string,
+        text: string,
     ) {
         const format = formatForName(name);
         if (!format) throw Error('対応する拡張子は ' + accept.split(',').join(' / ') + ' です。');
         this.format = format;
-        this.data = parse(text, this.format);
+        this.session = openDocument(text, this.format);
         this.saved = this.initial = text;
     }
     template(name: string, mode: Fill) {
@@ -124,9 +140,7 @@ export class Doc {
             : renameKey(this.text, this.format, path, name);
     }
     replace(next: string) {
-        const data = parse(next, this.format);
-        this.text = next;
-        this.data = data;
+        this.session = openDocument(next, this.format);
     }
     changes() {
         return align(parse(this.initial, this.format), this.data).filter(
@@ -149,6 +163,7 @@ export type DisplayRow = Row & {
     name: string;
     findings: ReturnType<typeof inspectRow>['findings'];
     filters: Rule[];
+    missingTerms?: ReturnType<typeof inspectRow>['missingTerms'];
     placeholders?: ReturnType<typeof inspectRow>['placeholders'];
     update?: SourceUpdate;
     contextOnly?: boolean;
@@ -157,13 +172,17 @@ export type DisplayRow = Row & {
     status?: TranslationState;
 };
 
-export function rowsFor(
+export function rowsFor(...args: Parameters<typeof compare>) {
+    return compare(...args).rows;
+}
+export function compare(
     pair: Pair,
     rules: Rules,
     ref: Side,
     previous?: Doc,
     confirmed: ReadonlySet<string> = new Set(),
-): DisplayRow[] {
+    glossary = new Glossary(),
+) {
     const rows = align(pair[0]?.data ?? new Map(), pair[1]?.data ?? new Map());
     const paired = pair.every(Boolean);
     const updates = new Map<string, SourceUpdate>();
@@ -173,14 +192,14 @@ export function rowsFor(
             updates.set(JSON.stringify(u.path), u);
     }
     const result: DisplayRow[] = rows.map((row) => {
-        const { matches, findings, placeholders } = paired
-            ? inspectRow(row, rules, ref === 0 ? 'left' : 'right')
-            : { matches: [], findings: [], placeholders: undefined };
         const id = JSON.stringify(row.path);
         const update = updates.get(id);
         updates.delete(id);
-        return { ...row, name: formatPath(row.path), findings, filters: matches, placeholders, update };
+        return { ...row, name: formatPath(row.path), findings: [], filters: [], update };
     });
+    const source = ref ? 'right' : 'left',
+        target = ref ? 'left' : 'right';
+    const memory = new TranslationMemory(result, source);
     // A deleted key can be absent from both active documents. A type change can also
     // collapse several rows at a different depth. Keep these source events read-only.
     for (const update of updates.values()) {
@@ -196,26 +215,62 @@ export function rowsFor(
             filters: [],
         });
     }
-    if (paired)
-        for (const row of result) {
-            const u = row.update;
-            if (u?.needsReview) {
-                row.reviewKey = JSON.stringify([
-                    u.path,
-                    printable(u.previous),
-                    printable(u.current),
-                    printable(u.target),
-                ]);
-                row.confirmed = confirmed.has(row.reviewKey);
-            }
-            if (!row.contextOnly)
-                row.status = translationState(
-                    ref ? row.right : row.left,
-                    ref ? row.left : row.right,
-                    Boolean(u?.needsReview && !row.confirmed),
-                );
+    function inspect(row: DisplayRow) {
+        const u = row.update;
+        if (u?.needsReview) {
+            row.reviewKey = JSON.stringify([
+                u.path,
+                printable(u.previous),
+                printable(u.current),
+                printable(u.target),
+            ]);
+            row.confirmed = confirmed.has(row.reviewKey);
+        } else {
+            delete row.reviewKey;
+            delete row.confirmed;
         }
-    return result;
+        if (row.contextOnly) return;
+        const details = inspectRow(row, rules, source, memory, glossary);
+        row.findings = details.findings;
+        row.filters = details.matches;
+        row.placeholders = details.placeholders;
+        row.missingTerms = details.missingTerms;
+        row.status = translationState(row[source], row[target], Boolean(u?.needsReview && !row.confirmed));
+    }
+    if (paired) for (const row of result) inspect(row);
+    // A target edit can affect every translation of the same source. Structural edits
+    // and edits of an orphaned rename source require a fresh alignment instead.
+    function updateTarget(row: DisplayRow, value: string) {
+        if (!paired || row.contextOnly || typeof row[source] !== 'string') return false;
+        if (row[target] === undefined) {
+            if (previous || row.path.length !== 1 || result.some((r) => r.path.length !== 1)) return false;
+            // Newly shared keys move before unique keys; preserve first-document order.
+            const byName = new Map(result.map((r) => [r.path[0], r]));
+            const ordered = align(pair[0]!.data, pair[1]!.data);
+            for (const [index, aligned] of ordered.entries()) result[index] = byName.get(aligned.path[0])!;
+        } else if (typeof row[target] !== 'string') return false;
+        row[target] = value;
+        if (row.update) {
+            row.update.target = value;
+            row.update.needsReview = row.update.kind === 'changed' && Boolean(value.trim());
+        }
+        for (const related of memory.refresh(row)) inspect(related);
+        return true;
+    }
+    return {
+        rows: result,
+        updateTarget,
+        suggestions: (row: DisplayRow) => memory.suggestions(row, (r) => r.status === 'translated'),
+    };
+}
+
+export function readGlossary(text: string) {
+    return Glossary.from(parse(text, 'json'));
+}
+export function glossaryText(glossary: Glossary) {
+    return (
+        JSON.stringify(Object.fromEntries(glossary.entries.map((t) => [t.source, t.target])), null, 2) + '\n'
+    );
 }
 
 export const updateFilters = {
@@ -278,7 +333,9 @@ export class History {
         this.future = this.future.filter((step) => 'doc' in step && open.includes(step.doc));
     }
     edit(doc: Doc, path: string[], value: Scalar) {
-        this.commit(doc, setValue(doc.text, doc.format, path, value));
+        const before = doc.text;
+        doc.edit(path, value);
+        if (doc.text !== before) this.record({ doc, before, after: doc.text });
     }
     commit(doc: Doc, after: string) {
         const before = doc.text;

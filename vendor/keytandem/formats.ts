@@ -5,7 +5,11 @@ import { Properties, PropertiesNodeType } from 'properties-file/parser'
 import { parseTOML, ParseError as TomlError, type AST } from 'toml-eslint-parser'
 import { put, checkedScalar, validateUnicode, type Mapping, type Value } from './model.js'
 
-function json(text: string): Value {
+export interface Locations {
+  root(text: string, root: Node): void
+  string(parent: Mapping, key: string, start: number, end: number): void
+}
+function json(text: string, locations?: Locations): Value {
   const errors: ParseError[] = []
   const root = parseTree(text, errors, { disallowComments: true, allowTrailingComma: false })
   function position(offset: number) {
@@ -13,6 +17,7 @@ function json(text: string): Value {
     return lines.length + ':' + (lines.at(-1)!.length + 1)
   }
   if (!root || errors.length) throw new Error('Invalid JSON at ' + position(errors[0]?.offset ?? 0))
+  if (root.type === 'object') locations?.root(text, root)
   function visit(n: Node): Value {
     if (n.type === 'array') return (n.children ?? []).map(visit)
     if (n.type !== 'object')
@@ -23,6 +28,8 @@ function json(text: string): Value {
       if (map.has(key!.value)) throw new Error('Duplicate JSON key at ' + position(entry.offset))
       validateUnicode(key!.value)
       map.set(key!.value, visit(value!))
+      if (value!.type === 'string')
+        locations?.string(map, key!.value, value!.offset, value!.offset + value!.length)
     }
     return map
   }
@@ -139,9 +146,13 @@ export function formatForName(name: string): Format | undefined {
 }
 
 export function parse(text: string, format: Format): Mapping {
+  return readDocument(text, format)
+}
+
+export function readDocument(text: string, format: Format, locations?: Locations): Mapping {
   validateUnicode(text)
   if (!Object.hasOwn(readers, format)) throw new Error('Unknown input format')
-  const value = readers[format](text.replace(/^\uFEFF/, ''))
+  const value = readers[format](text.replace(/^\uFEFF/, ''), locations)
   if (!(value instanceof Map)) throw new Error('Expected a mapping at the document root')
   return value
 }

@@ -266,7 +266,7 @@ export function showProjectSave(save: (name: string) => void) {
         save(value.toLowerCase().endsWith('.keytandem') ? value : value + '.keytandem');
     });
     note(
-        '開いているファイルの内容、確認済みの記録、検査設定、検索条件を平文で保存します。秘密情報を含む場合は共有に注意してください。',
+        '開いているファイルの内容、確認済みの記録、用語集、検査設定、検索条件を平文で保存します。秘密情報を含む場合は共有に注意してください。',
     );
     note(
         '「作業を開く」で再開できます。取り消し履歴は残りません。翻訳だけを書き出すときは各列の「保存」を使ってください。',

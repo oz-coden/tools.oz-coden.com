@@ -26,6 +26,7 @@
                 <button class="ui-button" id="sync">欠落を一括追加</button>
                 <button class="ui-button" id="template">翻訳ファイルを作成</button>
                 <button class="ui-button" id="replace">一括置換</button>
+                <button class="ui-button" id="glossary">用語集</button>
                 <button class="ui-button" id="open-previous">旧原文を開く</button>
             </div>
             <section id="revision" hidden aria-label="原文の更新">
@@ -53,6 +54,8 @@
                     <option value="progress-translated">翻訳済み</option>
                     <option value="progress-untranslated">未翻訳</option>
                     <option value="progress-review">翻訳の要確認</option>
+                    <option value="inconsistent">表記揺れ</option>
+                    <option value="glossary">用語の不一致</option>
                     <option value="numbers">数値の不一致</option>
                     <option value="formatCodes">装飾コードの不一致</option>
                     <option value="lineBreaks">改行数の不一致</option>
@@ -86,6 +89,8 @@
             <p>同じ階層で新旧それぞれに一度だけ出る同一の原文は、改名の候補になります。新しいキーに値がない場合に限り、「訳を引き継ぐ」で翻訳の旧キーを改名できます。一括追加の前に確認してください。</p>
             <p>「欠落を一括追加」は絞り込みにかかわらず基準にだけあるキーをすべて追加します。「翻訳ファイルを作成」では基準の構造から別ファイルを生成します。各行の「…」からキーの名前変更と削除ができます。階層を選ぶとその配下も対象になります。</p>
             <p>進捗は基準の文字列が対象です。欠落・空白は未翻訳、型違い・未確認の原文変更は要確認です。入力済みでも訳の品質は別途確認してください。「確定して次へ」（Ctrl / ⌘ + Shift + Enter）で検索範囲内の未翻訳を順に編集できます。</p>
+            <p>翻訳側の編集欄には同じ原文の別キーから、未翻訳・要確認を除く既存訳が表示されます。選択すると入力欄全体に反映され、「確定」までファイルに反映されません。表記揺れは同じ原文に複数の訳がある場合の警告です。文脈に合った訳を選んでください。</p>
+            <p>用語集の推奨訳は選択範囲に挿入できます。大文字と小文字を区別し、英数字とアンダースコアの単語の途中は除外します。同じ位置で重なる用語は最も長いものを優先します。用語集は作業ファイルにも含まれます。</p>
             <p>数値、§ から始まる装飾コード、改行数の違いは検査ルールで設定できます。「一括置換」では絞り込みにかかわらず対象ファイルの文字列値を置換します。</p>
             <p>「作業を保存」で原文・訳・確認状況・表示条件を .keytandem に保存します。平文のため共有に注意してください。手動保存のみで、作業再開時に取り消し履歴と「読込時からの変更」はリセットされます。</p>
             <p>LANG は最初の = で区切る1行1件の形式です。バックスラッシュとキー内のドットはそのまま扱い、# から始まる行はコメントとして保持します。</p>
@@ -100,6 +105,26 @@
                 <button class="ui-button" id="op-cancel">キャンセル</button>
                 <button class="ui-button ui-button-primary" id="op-apply"></button>
             </div>
+        </dialog>
+        <dialog class="ui-dialog" id="terms" aria-labelledby="term-title">
+            <h2 id="term-title">用語集</h2>
+            <p>基準の原文に対する推奨訳を登録します。ファイルを入れ替えても、この作業中は同じ用語集が使われます。</p>
+            <fieldset id="term-options">
+                <div class="line">
+                    <button class="ui-button" id="term-import">JSON を開く</button>
+                    <button class="ui-button" id="term-export">JSON を保存</button>
+                    <input type="file" id="term-file" accept=".json" hidden>
+                </div>
+                <p>例　<code>{"Iron Ingot":"鉄インゴット"}</code></p>
+                <div class="term-pair"><strong>原語</strong><strong>推奨訳</strong></div>
+                <div id="term-list"></div>
+                <button class="ui-button" id="term-add">＋ 用語を追加</button>
+                <div id="term-error" class="problem" role="alert"></div>
+                <div class="line bottom">
+                    <button class="ui-button" id="term-cancel">キャンセル</button>
+                    <button class="ui-button ui-button-primary" id="term-save">適用</button>
+                </div>
+            </fieldset>
         </dialog>
         <dialog class="ui-dialog" id="rules" aria-labelledby="rules-title">
             <h2 id="rules-title">検査ルール</h2>

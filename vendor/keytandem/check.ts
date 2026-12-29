@@ -1,3 +1,4 @@
+import { TranslationMemory, type Glossary, type Term } from './vocabulary.js'
 import { inspectText } from './translation.js'
 import { comparePlaceholders } from './placeholders.js'
 import { equal, kind, type Mapping, type Value } from './model.js'
@@ -14,6 +15,8 @@ export const presets = {
     numbers: 'warn',
     formatCodes: 'warn',
     lineBreaks: 'warn',
+    inconsistent: 'warn',
+    glossary: 'warn',
   },
   config: {
     missing: 'error',
@@ -26,6 +29,8 @@ export const presets = {
     numbers: 'off',
     formatCodes: 'off',
     lineBreaks: 'off',
+    inconsistent: 'off',
+    glossary: 'off',
   },
 } as const
 export type Preset = keyof typeof presets
@@ -82,6 +87,9 @@ function evaluate(
   reference: Reference,
   findings: Diagnostic[],
   matches?: Rule[],
+  memory?: TranslationMemory,
+  glossary?: Glossary,
+  missingTerms?: Term[],
 ) {
   const a = row[reference],
     b = row[reference === 'left' ? 'right' : 'left']
@@ -96,6 +104,14 @@ function evaluate(
   if ((matches || rules.changed !== 'off') && !equal(a, b)) report('changed')
   if (typeof a !== 'string' || typeof b !== 'string') return
   if (!b.trim()) return report('empty')
+  if (memory?.reference === reference && memory.inconsistent(row)) report('inconsistent')
+  if (glossary && (matches || rules.glossary !== 'off')) {
+    const missing = glossary.missing(a, b)
+    if (missing.length) {
+      report('glossary')
+      if (missingTerms) for (const term of missing) missingTerms.push(term)
+    }
+  }
   if (a === b) report('identical')
   else if (
     matches ||
@@ -124,19 +140,33 @@ export function inspectRow(
   row: Row,
   rules: Rules = presets.translation,
   reference: Reference = 'left',
+  memory?: TranslationMemory,
+  glossary?: Glossary,
 ) {
   const matches: Rule[] = []
   const findings: Diagnostic[] = []
-  const placeholders = evaluate(row, rules, reference, findings, matches)
-  return { matches, findings, placeholders }
+  const missingTerms: Term[] = []
+  const placeholders = evaluate(
+    row,
+    rules,
+    reference,
+    findings,
+    matches,
+    memory,
+    glossary,
+    missingTerms,
+  )
+  return { matches, findings, placeholders, missingTerms }
 }
 
 export function check(
   rows: readonly Row[],
   rules: Rules = presets.translation,
   reference: Reference = 'left',
+  glossary?: Glossary,
 ): Diagnostic[] {
   const result: Diagnostic[] = []
-  for (const row of rows) evaluate(row, rules, reference, result)
+  const memory = rules.inconsistent === 'off' ? undefined : new TranslationMemory(rows, reference)
+  for (const row of rows) evaluate(row, rules, reference, result, undefined, memory, glossary)
   return result
 }
